@@ -105,10 +105,18 @@ The starter page and health endpoint are the two implemented features. MongoDB A
 | Performance and responsive | Main gzip bundle fell from about 123 KB to 105 KB. Fingerprinted assets are cacheable, and final smoke checks passed at 390 px and 1440 px. |
 | Integrations | Eleven n8n workflows verified locally, including a native recurring trigger and duplicate feedback delivery handling. Payment verification and simulator tests passed using local fixtures. |
 | Production | One-origin production hosting, a validated Render Blueprint, GitHub Actions, and a deployment runbook are ready. |
-| External verification | Public hosting and Atlas connection are pending. Real PayHere Sandbox callbacks, SMTP, Cloudinary, hosted n8n, and the chosen model provider require their deployment settings. |
+| External verification | See the staging milestone for deployed checks and remaining integrations. |
 
 ## Follow-up milestone · Shop policies
 
 Administrators can draft, preview, and publish Privacy, Terms, Refunds, and Cancellation pages in English and Sinhala. The storefront and assistant read the published snapshot. A newer draft stays private, and simultaneous saves cannot silently overwrite it. The shop must supply its approved wording.
 
 Verification covered authorization, stale and concurrent edits, both languages, an unpublished preview, and a refund answer linked to the published version. The full local suite passed, including 31 API cases, 13 browser cases, both builds, and the production HTTPS smoke test.
+
+## Follow-up milestone · Staging cash ordering
+
+Render serves the public staging storefront and `/api/ready` reports a connected Atlas database. The seeded catalogue has six categories and six products. Administrator sign-in, cash pickup, and guest order tracking were verified on staging. A mobile delivery checkout reached order review with a server-calculated LKR 1,896 total, including the sample coupon and LKR 150 Colombo delivery fee. The delivery quote did not create a staging order.
+
+The local browser suite covers the cash delivery lifecycle from a new order through dispatch, completion, and cash payment confirmation. A guest using the tracking key sees the completed order and paid status. Order completion and cash settlement are stored and displayed as separate states.
+
+PayHere rejected the default Render hostname in Sandbox. The owner contacted PayHere Support about approving it. The external payment test still needs an approved integration domain and its sandbox credentials. External SMTP, Cloudinary, hosted n8n, and model provider checks remain pending.

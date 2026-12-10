@@ -54,6 +54,49 @@ test('owner locates an order and records its cash payment', async ({ page }) => 
   await expect(page.getByText('Revenue', { exact: true }).locator('..')).toContainText(/LKR\s*690/);
 });
 
+test('owner completes a cash delivery and the guest can track the result', async ({ page, browser, baseURL }) => {
+  const guestKey = randomBytes(32).toString('base64url');
+  const created = await page.request.post('/api/orders', { data: {
+    checkoutKey: randomUUID(), guestKey,
+    items: [{ productSlug: 'golden-mango', sizeId: 'regular', addOnIds: [], quantity: 1 }],
+    customer: { name: 'Delivery Test Buyer', email: 'delivery-test@zestora.example', phone: '+94 71 000 0000' },
+    fulfillment: { type: 'delivery', zoneId: 'colombo', address: 'Sample delivery address, Colombo' },
+    expectedTotal: 840,
+  } });
+  expect(created.status()).toBe(201);
+  const { order } = await created.json();
+
+  await signIn(page);
+  await page.getByRole('navigation', { name: 'Admin dashboard' }).getByRole('button', { name: 'Orders' }).click();
+  await page.getByLabel('Search reference or customer').fill(order.reference);
+  await page.getByRole('button', { name: new RegExp(order.reference) }).click();
+  await page.getByRole('button', { name: 'Confirmed', exact: true }).click();
+  await page.getByRole('button', { name: 'Preparing', exact: true }).click();
+  const dispatch = page.getByRole('button', { name: 'Out for delivery', exact: true });
+  await expect(dispatch).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ready for pickup', exact: true })).toHaveCount(0);
+  await dispatch.click();
+  await page.getByRole('button', { name: 'Completed', exact: true }).click();
+  const details = page.locator('#admin-print');
+  await expect(details.getByText('Completed', { exact: true })).toBeVisible();
+  await expect(details.getByText('Pending', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm cash payment' }).click();
+  await expect(details.getByText('Paid', { exact: true })).toBeVisible();
+
+  const guest = await browser.newPage({ baseURL });
+  try {
+    await guest.goto(`/track?reference=${order.reference}`);
+    await guest.getByLabel('Guest tracking key').fill(guestKey);
+    await guest.getByRole('button', { name: 'Find order' }).click();
+    const summary = guest.getByRole('main');
+    await expect(summary.getByText('Cash on delivery', { exact: true })).toBeVisible();
+    await expect(summary.getByText('Completed', { exact: true })).toBeVisible();
+    await expect(summary.getByText('Paid', { exact: true })).toBeVisible();
+  } finally {
+    await guest.close();
+  }
+});
+
 test('customer sees verified suggestions and owner can save an AI fallback report and draft', async ({ page }) => {
   await page.goto('/assistant');
   await page.getByLabel('Your question').fill('Which drinks have mango?');

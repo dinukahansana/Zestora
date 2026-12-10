@@ -5,7 +5,7 @@ Start with PayHere's [sandbox testing guide](https://support.payhere.lk/sandbox-
 ## Sandbox connection
 
 1. Deploy an HTTPS storefront and expose a publicly reachable `POST /api/payments/payhere/notify` callback.
-2. Configure the integration domain in the PayHere Sandbox portal. Enter the sandbox merchant ID and domain secret in the server environment.
+2. Register a root domain you control in the PayHere Sandbox portal. If PayHere rejects a hosting subdomain, ask [PayHere Support](https://www.payhere.lk/#contact) whether they can approve it for sandbox use. After approval, enter the sandbox merchant ID and domain secret in the server environment.
 3. Set `PAYHERE_MODE=sandbox`, `SITE_ORIGIN`, and `PAYHERE_NOTIFY_URL`. Keep `PAYHERE_LIVE_ENABLED=false`.
 4. Place an online order, continue to the sandbox checkout, then confirm that the signed callback changes the recorded payment status.
 5. Verify a decline and retry, then confirm that repeated callbacks leave the same settlement record and timestamp.
