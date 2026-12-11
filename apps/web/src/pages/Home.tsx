@@ -3,6 +3,7 @@ import { LazyMotion, m, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { categoryIcons, DemoLabel, ProductCard } from '../components/Storefront';
+import { useShopPresentation } from '../content/shopSettings';
 import { CatalogueMessage, useCatalogue } from '../content/useCatalogue';
 import { languageOf } from '../i18n';
 
@@ -14,12 +15,17 @@ export function HomePage() {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.resolvedLanguage);
   const reducedMotion = useReducedMotion();
+  const content = useShopPresentation().data?.content;
   const catalogue = useCatalogue();
   const { categories, products, demo, popularSlugs, samplePopularity } = catalogue.data ?? { categories: [], products: [], demo: false, popularSlugs: [], samplePopularity: false };
   const featured = products.filter(product => product.featured);
   const ranked = popularSlugs.flatMap(slug => products.filter(product => product.available && product.slug === slug));
   const popular = ranked.length ? ranked : products.filter(product => product.available).slice(0, 3);
   const seasonal = products.find(product => product.category === 'seasonal' && product.available) ?? products.find(product => product.category === 'seasonal');
+  const storyImage = content?.aboutImage || '/images/counter.webp';
+  const storyAlt = content?.aboutAlt[language] || t('about.counterAlt');
+  const photos = content?.gallery.length ? content.gallery.slice(0, 3).map(photo => ({ image: photo.image, alt: photo.alt[language] }))
+    : [{ image: storyImage, alt: storyAlt }, ...products.slice(1, 3).map(product => ({ image: product.image, alt: product.name[language] }))];
 
   return (
     <>
@@ -33,10 +39,10 @@ export function HomePage() {
               className="relative flex flex-col justify-center px-6 py-11 sm:px-11 sm:py-15"
             >
               <h1 className="font-display text-[clamp(2.7rem,5.6vw,5.35rem)] leading-[1.06] tracking-tight">
-                <span className="block">{t('home.heroFirst')}</span>
-                <span className="block text-lime">{t('home.heroLast')}</span>
+                <span className="block">{content?.text.heroFirst[language] || t('home.heroFirst')}</span>
+                <span className="block text-lime">{content?.text.heroLast[language] || t('home.heroLast')}</span>
               </h1>
-              <p className="mt-5 max-w-md text-sm leading-7 text-cream/85 sm:text-base">{t('home.heroDescription')}</p>
+              <p className="mt-5 max-w-md whitespace-pre-line text-sm leading-7 text-cream/85 sm:text-base">{content?.text.heroDescription[language] || t('home.heroDescription')}</p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Link className="button button-light" to="/menu">{t('nav.order')} <ArrowRight size={17} aria-hidden="true" /></Link>
                 <Link className="button button-outline" to="/about">{t('home.storyLink')}</Link>
@@ -45,7 +51,7 @@ export function HomePage() {
             </m.div>
           </LazyMotion>
           <div className="store-hero-photo relative overflow-hidden">
-            <img src="/images/hero.webp" alt={t('home.heroAlt')} fetchPriority="high" className="absolute inset-0 size-full object-cover object-center" />
+            <img src={content?.heroImage || '/images/hero.webp'} alt={content?.heroAlt[language] || t('home.heroAlt')} fetchPriority="high" className="absolute inset-0 size-full object-cover object-center" />
           </div>
         </div>
       </section>
@@ -88,10 +94,10 @@ export function HomePage() {
 
       <section className="container-wide section-space">
         <div className="grid items-center gap-7 lg:grid-cols-2 lg:gap-15">
-          <img src="/images/counter.webp" alt={t('about.counterAlt')} loading="lazy" className="aspect-[5/3] w-full rounded-2xl object-cover" />
+          <img src={storyImage} alt={storyAlt} loading="lazy" className="aspect-[5/3] w-full rounded-2xl object-cover" />
           <div>
-            <h2 className="display-title">{t('home.story')}</h2>
-            <p className="mt-4 max-w-xl leading-relaxed text-muted">{t('home.storyText')}</p>
+            <h2 className="display-title">{content?.text.homeStoryTitle[language] || t('home.story')}</h2>
+            <p className="mt-4 max-w-xl whitespace-pre-line leading-relaxed text-muted">{content?.text.homeStoryText[language] || t('home.storyText')}</p>
             <ul className="mt-5 grid gap-3 font-bold">
               {featureKeys.map(key => <li key={key} className="flex items-center gap-2"><Check size={18} aria-hidden="true" /> {t(key)}</li>)}
             </ul>
@@ -132,8 +138,8 @@ export function HomePage() {
             <Link className="button button-outline" to="/gallery">{t('home.galleryAction')}</Link>
           </div>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-[1.5fr_1fr_1fr]">
-            <img src="/images/counter.webp" alt={t('about.counterAlt')} loading="lazy" className="col-span-2 h-48 w-full rounded-xl object-cover md:col-span-1 md:h-55" />
-            {products.slice(1, 3).map(product => <img key={product.slug} src={product.image} alt={product.name[language]} loading="lazy" className="h-36 w-full rounded-xl object-cover sm:h-55" />)}
+            {photos.map((photo, index) => <img key={`${photo.image}-${index}`} src={photo.image} alt={photo.alt} loading="lazy"
+              className={`w-full rounded-xl object-cover ${index === 0 ? 'col-span-2 h-48 md:col-span-1 md:h-55' : 'h-36 sm:h-55'}`} />)}
           </div>
         </div>
       </section>

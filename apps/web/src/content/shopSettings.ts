@@ -3,6 +3,18 @@ import { api, orderingEnabled } from '../commerce/api';
 import type { LocalText } from './catalogue';
 import { contact as environmentContact } from './contact';
 
+export const shortStorefrontFields = ['heroFirst', 'heroLast', 'homeStoryTitle', 'aboutTitle', 'aboutStory', 'galleryTitle'] as const;
+export const longStorefrontFields = ['heroDescription', 'homeStoryText', 'aboutIntro', 'aboutText', 'galleryIntro'] as const;
+export type StorefrontTextField = (typeof shortStorefrontFields)[number] | (typeof longStorefrontFields)[number];
+export interface StorefrontContent {
+  text: Record<StorefrontTextField, LocalText>;
+  heroImage: string;
+  heroAlt: LocalText;
+  aboutImage: string;
+  aboutAlt: LocalText;
+  gallery: { image: string; alt: LocalText }[];
+}
+
 export interface Presentation {
   name: string;
   logo: string;
@@ -16,6 +28,7 @@ export interface Presentation {
   facebook: string;
   defaultLanguage: 'en' | 'si';
   currency: 'LKR';
+  content?: StorefrontContent | null;
 }
 
 export function useShopPresentation() {

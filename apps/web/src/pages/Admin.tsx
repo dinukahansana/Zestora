@@ -9,8 +9,9 @@ import { Dashboard } from '../admin/Dashboard';
 import { CustomersAdmin, OrdersAdmin } from '../admin/Operations';
 import { SettingsAdmin, StockCouponsAdmin } from '../admin/Settings';
 import { PoliciesAdmin } from '../admin/Policies';
+import { StorefrontAdmin } from '../admin/Storefront';
 
-const tabs = ['overview', 'catalogue', 'orders', 'customers', 'stockCoupons', 'settings', 'policies', 'automation', 'insights'] as const;
+const tabs = ['overview', 'catalogue', 'orders', 'customers', 'stockCoupons', 'settings', 'storefront', 'policies', 'automation', 'insights'] as const;
 type Tab = typeof tabs[number];
 
 export default function AdminPage() {
@@ -38,6 +39,7 @@ export default function AdminPage() {
           {tab === 'customers' && <CustomersAdmin />}
           {tab === 'stockCoupons' && <StockCouponsAdmin />}
           {tab === 'settings' && <SettingsAdmin />}
+          {tab === 'storefront' && <StorefrontAdmin />}
           {tab === 'policies' && <PoliciesAdmin />}
           {tab === 'automation' && <AutomationAdmin />}
           {tab === 'insights' && <InsightsAdmin />}

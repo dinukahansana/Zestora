@@ -6,19 +6,22 @@ import { Link } from 'react-router';
 import { api, orderingEnabled, RequestError } from '../commerce/api';
 import { PageHeading } from '../components/Storefront';
 import type { PolicyKind, PolicyPublication } from '../content/policies';
+import { useShopPresentation } from '../content/shopSettings';
 import { CatalogueMessage, useCatalogue } from '../content/useCatalogue';
 import { languageOf } from '../i18n';
 
 export function AboutPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = languageOf(i18n.resolvedLanguage);
+  const content = useShopPresentation().data?.content;
   return (
     <>
-      <PageHeading title={t('about.title')}><p>{t('about.intro')}</p></PageHeading>
+      <PageHeading title={content?.text.aboutTitle[language] || t('about.title')}><p className="whitespace-pre-line">{content?.text.aboutIntro[language] || t('about.intro')}</p></PageHeading>
       <div className="container-wide section-space grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
-        <img className="aspect-[5/4] w-full rounded-2xl object-cover" src="/images/counter.webp" alt={t('about.counterAlt')} />
+        <img className="aspect-[5/4] w-full rounded-2xl object-cover" src={content?.aboutImage || '/images/counter.webp'} alt={content?.aboutAlt[language] || t('about.counterAlt')} />
         <div>
-          <h2 className="display-title">{t('about.story')}</h2>
-          <p className="mt-4 leading-relaxed text-muted">{t('about.text')}</p>
+          <h2 className="display-title">{content?.text.aboutStory[language] || t('about.story')}</h2>
+          <p className="mt-4 whitespace-pre-line leading-relaxed text-muted">{content?.text.aboutText[language] || t('about.text')}</p>
           <h3 className="mt-6 font-display text-2xl">{t('about.values')}</h3>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-muted">
             {['home.fruit', 'home.choices', 'home.local'].map(key => <li key={key}>{t(key)}</li>)}
@@ -35,28 +38,32 @@ export function GalleryPage() {
   const language = languageOf(i18n.resolvedLanguage);
   const catalogue = useCatalogue();
   const products = catalogue.data?.products ?? [];
-  const photos = [{ src: '/images/counter.webp', alt: t('about.counterAlt') }, ...products.map(product => ({ src: product.image, alt: product.name[language] }))];
-  const [selected, setSelected] = useState<number | null>(null);
+  const content = useShopPresentation().data?.content;
+  const hasGallery = !!content?.gallery.length;
+  const photos = hasGallery ? content.gallery.map(item => ({ src: item.image, alt: item.alt[language] })) : [
+    { src: content?.aboutImage || '/images/counter.webp', alt: content?.aboutAlt[language] || t('about.counterAlt') },
+    ...products.map(product => ({ src: product.image, alt: product.name[language] })),
+  ];
+  const [photo, setPhoto] = useState<(typeof photos)[number] | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const photo = selected === null ? null : photos[selected];
 
   useEffect(() => {
-    if (selected !== null && !dialog.current?.open) dialog.current?.showModal();
-  }, [selected]);
+    if (photo && !dialog.current?.open) dialog.current?.showModal();
+  }, [photo]);
 
   return (
     <>
-      <PageHeading title={t('gallery.title')}><p>{t('gallery.intro')}</p></PageHeading>
+      <PageHeading title={content?.text.galleryTitle[language] || t('gallery.title')}><p className="whitespace-pre-line">{content?.text.galleryIntro[language] || t('gallery.intro')}</p></PageHeading>
       <div className="container-wide section-space grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {!catalogue.data && <CatalogueMessage query={catalogue} />}
+        {!hasGallery && !catalogue.data && <CatalogueMessage query={catalogue} />}
         {photos.map((item, index) => (
-          <button className="group relative overflow-hidden rounded-2xl bg-moss text-left" key={item.src} type="button" aria-label={t('gallery.open', { name: item.alt })} onClick={() => setSelected(index)}>
+          <button className="group relative overflow-hidden rounded-2xl bg-moss text-left" key={`${item.src}-${index}`} type="button" aria-label={t('gallery.open', { name: item.alt })} onClick={() => setPhoto(item)}>
             <img src={item.src} alt="" className="aspect-[4/3] w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.04]" loading="lazy" />
             <span className="absolute right-3 bottom-3 grid size-10 place-items-center rounded-full bg-paper text-ink"><ZoomIn size={19} aria-hidden="true" /></span>
           </button>
         ))}
       </div>
-      <dialog ref={dialog} aria-label={photo?.alt} className="m-auto max-h-[90vh] w-[min(90vw,52rem)] overflow-auto rounded-2xl bg-paper text-ink backdrop:bg-black/65" onClose={() => setSelected(null)}>
+      <dialog ref={dialog} aria-label={photo?.alt} className="m-auto max-h-[90vh] w-[min(90vw,52rem)] overflow-auto rounded-2xl bg-paper text-ink backdrop:bg-black/65" onClose={() => setPhoto(null)}>
         {photo && <>
           <img src={photo.src} alt={photo.alt} className="max-h-[75vh] w-full bg-moss object-contain" />
           <div className="flex items-center justify-between gap-3 p-4">

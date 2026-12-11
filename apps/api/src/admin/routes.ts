@@ -20,6 +20,7 @@ import { validatedImage, type UploadImage } from './images.ts';
 import { AuditLog, Stock } from './models.ts';
 import { dashboard, revenueReport } from './reports.ts';
 import { currentShop, nameSchema, shopInput } from './settings.ts';
+import { savedStorefront, storefrontContentInput, StorefrontContentRecord } from './storefrontContent.ts';
 
 const stockInput = z.strictObject({
   name: nameSchema, unit: z.string().trim().min(1).max(30),
@@ -103,6 +104,25 @@ export function adminRouter(config: AppConfig, uploadImage?: UploadImage, sendEm
   });
   router.get('/audit', async (_request, response) => {
     response.json({ items: await AuditLog.find().sort({ createdAt: -1 }).limit(100).select('-__v').lean() });
+  });
+  router.get('/storefront', async (_request, response) => response.json(await savedStorefront()));
+  router.put('/storefront', async (request, response) => {
+    const { version, content } = parseInput(storefrontContentInput, request.body);
+    const conflict = () => new HttpError(409, 'STOREFRONT_CHANGED', 'Reload the latest storefront content before saving.');
+    try {
+      const record = await mutation(response, 'updated', 'storefront', 'default', async session => {
+        if (!version) return new StorefrontContentRecord({ key: 'default', version: 1, content }).save({ session });
+        const updated = await StorefrontContentRecord.findOneAndUpdate({ key: 'default', version }, {
+          $set: { content }, $inc: { version: 1 },
+        }, { session, returnDocument: 'after' });
+        if (!updated) throw conflict();
+        return updated;
+      });
+      response.json({ version: record.version, content: record.content });
+    } catch (error) {
+      if (isDuplicateKey(error)) throw conflict();
+      throw error;
+    }
   });
 
   router.get('/policies', async (_request, response) => {

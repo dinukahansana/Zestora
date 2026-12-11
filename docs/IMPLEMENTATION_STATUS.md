@@ -126,3 +126,7 @@ PayHere Support confirmed that Sandbox and Live require a root domain. The exter
 The homepage ranks available products by units sold in completed, paid orders over the last 30 days. Sandbox and simulator orders are excluded. When sales data is empty, shoppers see available products under More from the menu.
 
 New saved reports compare consecutive closed Colombo calendar periods and show top products for the latest period. Existing snapshots remain readable. Feedback insights show topics, complaints, and praise, with each topic counted once per review.
+
+## Follow-up milestone · Editable storefront
+
+Admins can change bilingual homepage, About, and Gallery copy and select approved image URLs in Storefront content. Custom photos have English and Sinhala descriptions. Clearing a field restores its default, and saving uses a version check to protect against simultaneous edits.

@@ -163,3 +163,35 @@ test('owner previews and publishes a bilingual policy used by the shop and assis
   await expect(page.getByText(english, { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'View details' })).toHaveAttribute('href', '/refunds');
 });
+
+test('owner edits bilingual storefront copy and imagery for public pages', async ({ page, request }) => {
+  expect((await request.put('/api/admin/storefront', { data: {} })).status()).toBe(401);
+  await signIn(page);
+  await page.getByRole('button', { name: 'Storefront content' }).click();
+  await page.locator('[name="heroFirstEn"]').fill('Fresh from the test orchard');
+  await page.locator('[name="heroFirstSi"]').fill('පළතුරු වත්තෙන් නැවුම්ව');
+  await page.locator('[name="aboutTitleEn"]').fill('About the test orchard');
+  await page.locator('[name="aboutTitleSi"]').fill('පළතුරු වත්ත ගැන');
+  await page.getByLabel('Homepage hero image URL').fill('/images/mango.webp');
+  await page.locator('[name="heroAltEn"]').fill('Mango drink from the orchard');
+  await page.locator('[name="heroAltSi"]').fill('වත්තේ අඹ පානය');
+  await page.getByRole('button', { name: 'Add photo' }).click();
+  await page.getByLabel('Photo URL', { exact: true }).fill('/images/counter.webp');
+  await page.locator('input[name^="alt-"][name$="En"]').fill('Orchard shop counter');
+  await page.locator('input[name^="alt-"][name$="Si"]').fill('වත්තේ කඩයේ කවුන්ටරය');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved.');
+
+  const saved = await (await page.request.get('/api/admin/storefront')).json();
+  expect((await page.request.put('/api/admin/storefront', { data: { ...saved, version: 0 } })).status()).toBe(409);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Fresh from the test orchard/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Mango drink from the orchard' })).toHaveAttribute('src', '/images/mango.webp');
+  await page.goto('/about');
+  await expect(page.getByRole('heading', { name: 'About the test orchard', level: 1 })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Language' }).first().selectOption('si');
+  await expect(page.getByRole('heading', { name: 'පළතුරු වත්ත ගැන', level: 1 })).toBeVisible();
+  await page.goto('/gallery');
+  await page.getByRole('button', { name: /වත්තේ කඩයේ කවුන්ටරය/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { imageSchema, slugSchema } from '../catalogue/schemas.ts';
 import { Shop, type ShopPresentation } from '../ordering/models.ts';
+import { savedStorefront } from './storefrontContent.ts';
 
 export const nameSchema = z.strictObject({ en: z.string().trim().min(1).max(120), si: z.string().trim().min(1).max(120) });
 const detail = z.strictObject({ en: z.string().trim().max(350), si: z.string().trim().max(350) });
@@ -50,5 +51,6 @@ export async function currentShop() {
 
 export const storefrontSettingsRouter = Router();
 storefrontSettingsRouter.get('/shop/storefront', async (_request, response) => {
-  response.json((await currentShop()).presentation);
+  const [shop, storefront] = await Promise.all([currentShop(), savedStorefront()]);
+  response.json({ ...shop.presentation, content: storefront.content });
 });
