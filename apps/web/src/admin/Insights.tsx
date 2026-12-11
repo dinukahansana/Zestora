@@ -6,10 +6,16 @@ import { formatPrice, type LocalText } from '../content/catalogue';
 import { languageOf } from '../i18n';
 import { Panel, valueOf } from './Fields';
 
+interface SalesPeriod { start: string; revenue: number; paidOrders: number }
 interface Report {
   _id: string;
   period: string;
-  metrics: { totals: { revenue: number; paidOrders: number }; rows: { period: string; revenue: number; paidOrders: number }[] };
+  metrics: {
+    totals: { revenue: number; paidOrders: number };
+    rows: { period: string; revenue: number; paidOrders: number }[];
+    comparison?: { current: SalesPeriod; previous: SalesPeriod };
+    topProducts?: { _id: string; name: LocalText; units: number }[];
+  };
   summary: string;
   insights: string[];
   source: string;
@@ -18,8 +24,40 @@ interface Report {
 }
 interface Draft { _id: string; type: string; content: string; source: string; status: string; language: 'en' | 'si' }
 interface Counts { _id: string; count: number }
+interface Feedback { count: number; sentiments: Counts[]; topics: Counts[]; praise: Counts[]; complaints: Counts[] }
 interface Usage { _id: string; requests: number; success: number; inputTokens: number; outputTokens: number; durationMs: number }
 interface StockUsage { slug: string; name: LocalText; used: number; unit: string; onHand: number; demand: { orders: number; days: number; nextWeekUnits: number | null } }
+
+function SalesComparison({ comparison }: { comparison: NonNullable<Report['metrics']['comparison']> }) {
+  const { t, i18n } = useTranslation();
+  const language = languageOf(i18n.resolvedLanguage);
+  const locale = language === 'si' ? 'si-LK' : 'en-LK';
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Asia/Colombo' });
+  const change = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
+  const { current, previous } = comparison;
+  const revenueChange = current.revenue - previous.revenue;
+  return <div className="overflow-x-auto">
+    <table className="w-full text-left text-sm">
+      <caption className="py-2 text-left font-extrabold">{t('ai.salesComparison')}</caption>
+      <thead><tr>
+        <th scope="col" className="py-1 pr-2">{t('ai.periodStarting')}</th>
+        <th scope="col" className="py-1 pr-2">{t('admin.revenue')}</th>
+        <th scope="col" className="py-1">{t('ai.paidOrders')}</th>
+      </tr></thead>
+      <tbody>
+        {[previous, current].map(period => <tr key={period.start} className="border-t border-line">
+          <th scope="row" className="py-1 pr-2">{date.format(new Date(period.start))}</th>
+          <td className="py-1 pr-2">{formatPrice(period.revenue, language)}</td><td>{period.paidOrders}</td>
+        </tr>)}
+        <tr className="border-t border-line font-bold">
+          <th scope="row" className="py-1 pr-2">{t('ai.salesChange')}</th>
+          <td className="py-1 pr-2">{revenueChange > 0 ? '+' : ''}{formatPrice(revenueChange, language)}</td>
+          <td>{change.format(current.paidOrders - previous.paidOrders)}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>;
+}
 
 export function InsightsAdmin() {
   const { t, i18n } = useTranslation();
@@ -30,7 +68,7 @@ export function InsightsAdmin() {
   const [period, setPeriod] = useState('day');
   const reports = useQuery({ queryKey: ['admin', 'ai', 'reports'], queryFn: () => api<{ items: Report[] }>('/admin/ai/reports') });
   const drafts = useQuery({ queryKey: ['admin', 'ai', 'drafts'], queryFn: () => api<{ items: Draft[] }>('/admin/ai/drafts') });
-  const feedback = useQuery({ queryKey: ['admin', 'ai', 'feedback'], queryFn: () => api<{ count: number; sentiments: Counts[]; topics: Counts[] }>('/admin/ai/feedback') });
+  const feedback = useQuery({ queryKey: ['admin', 'ai', 'feedback'], queryFn: () => api<Feedback>('/admin/ai/feedback') });
   const stock = useQuery({ queryKey: ['admin', 'ai', 'inventory'], queryFn: () => api<{ items: StockUsage[] }>('/admin/ai/inventory') });
   const usage = useQuery({ queryKey: ['admin', 'ai', 'usage'], queryFn: () => api<{ enabled: boolean; items: Usage[] }>('/admin/ai/usage'), refetchInterval: 30000 });
   const [reportChoice, setReportChoice] = useState('');
@@ -77,6 +115,13 @@ export function InsightsAdmin() {
             <div className="flex justify-between"><dt>{t('admin.revenue')}</dt><dd className="font-bold">{formatPrice(report.metrics.totals.revenue, language)}</dd></div>
             <div className="flex justify-between"><dt>{t('ai.paidOrders')}</dt><dd className="font-bold">{report.metrics.totals.paidOrders}</dd></div>
           </dl>
+          {report.metrics.comparison && <SalesComparison comparison={report.metrics.comparison} />}
+          {report.metrics.topProducts && <div>
+            <h3 className="font-bold">{t('ai.topSellingProducts')}</h3>
+            {report.metrics.topProducts.length === 0 && <p className="text-sm text-muted">{t('admin.empty')}</p>}
+            <ul className="grid gap-1">{report.metrics.topProducts.map(item =>
+              <li key={item._id} className="flex justify-between gap-3 text-sm"><span>{item.name[language]}</span><strong>{t('ai.unitsSold', { count: item.units })}</strong></li>)}</ul>
+          </div>}
           <p className="text-xs font-bold text-muted">{t(report.scheduleKey ? 'ai.scheduled' : 'ai.manual')} · {t(`ai.source.${report.source}`)}</p>
           <p>{report.summary}</p>
           <ul className="grid gap-1 pl-5">{report.insights.map(item => <li key={item} className="list-disc">{item}</li>)}</ul>
@@ -88,9 +133,11 @@ export function InsightsAdmin() {
         {feedback.data && <div className="grid gap-3">
           <p className="font-extrabold">{t('ai.reviewCount', { count: feedback.data.count })}</p>
           <ul className="flex flex-wrap gap-2">{feedback.data.sentiments.map(item => <li key={item._id} className="rounded-lg bg-moss p-2 text-sm font-bold">{t(`ai.sentiment.${item._id}`)} · {item.count}</li>)}</ul>
-          <h3 className="font-bold">{t('ai.topics')}</h3>
-          {!feedback.data.topics.length && <p className="text-sm text-muted">{t('admin.empty')}</p>}
-          <ul className="grid gap-1">{feedback.data.topics.map(item => <li key={item._id} className="flex justify-between gap-2 border-b border-line py-1"><span>{item._id}</span><strong>{item.count}</strong></li>)}</ul>
+          {(['complaints', 'praise', 'topics'] as const).map(kind => <div key={kind}>
+            <h3 className="font-bold">{t(`ai.${kind}`)}</h3>
+            {!feedback.data[kind]?.length && <p className="text-sm text-muted">{t('admin.empty')}</p>}
+            <ul className="grid gap-1">{feedback.data[kind]?.map(item => <li key={item._id} className="flex justify-between gap-2 border-b border-line py-1"><span>{item._id}</span><strong>{item.count}</strong></li>)}</ul>
+          </div>)}
         </div>}
       </Panel>
 

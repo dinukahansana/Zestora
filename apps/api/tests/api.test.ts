@@ -626,6 +626,15 @@ describe('AI services and ingredient stock', () => {
     expect((await Outbox.findOne({ 'event.resourceId': created.body.id }))?.event.payload).toEqual({ productSlug: 'golden-mango' });
     const summary = await owner.get('/api/admin/ai/feedback').expect(200);
     expect(summary.body).toMatchObject({ count: 1, sentiments: [{ _id: 'positive', count: 1 }] });
+    await ReviewAnalysis.updateOne({ reviewId: created.body.id }, { $set: { topics: ['flavour', 'flavour', 'pickup'] } });
+    const complaint = await ReviewAnalysis.create({ reviewId: new Review()._id, sentiment: 'negative', topics: ['pickup'], source: 'ai' });
+    try {
+      const topics = await owner.get('/api/admin/ai/feedback').expect(200);
+      expect(topics.body.praise).toEqual([{ _id: 'flavour', count: 1 }, { _id: 'pickup', count: 1 }]);
+      expect(topics.body.complaints).toEqual([{ _id: 'pickup', count: 1 }]);
+    } finally {
+      await complaint.deleteOne();
+    }
     await customer.post('/api/reviews').send(review).expect(409);
   });
 
@@ -676,6 +685,8 @@ describe('advanced automation', () => {
     const stored = await BusinessReport.find({ scheduleKey: { $exists: true } }).lean();
     expect(stored).toHaveLength(3);
     expect(stored.every(item => item.metrics.window.start < item.metrics.window.end)).toBe(true);
+    expect(stored.every(item => item.metrics.comparison.previous.end === item.metrics.comparison.current.start
+      && item.metrics.comparison.current.start === item.metrics.window.start)).toBe(true);
     const repeated = await request(scheduled).post(endpoint).set('x-zestora-schedule-key', key).expect(200);
     expect(repeated.body.saved).toEqual([]);
   });
@@ -717,7 +728,10 @@ describe('advanced automation', () => {
     const samples = Array.from({ length: 16 }, (_, index) => {
       const createdAt = new Date(now - (index + 1) * 86400000);
       const reference = 'Z-' + randomBytes(10).toString('hex').toUpperCase();
-      const items = ['golden-mango', 'island-fruit-bowl', 'berry-bliss', 'passion-cooler'].map(productSlug => ({ ...fixtureItem, productSlug }));
+      const items = ['golden-mango', 'island-fruit-bowl', 'berry-bliss', 'passion-cooler'].map(productSlug => ({
+        ...fixtureItem, productSlug, quantity: productSlug === 'berry-bliss' ? 100 : fixtureItem.quantity,
+      }));
+      if (index === 15) items.push({ ...fixtureItem, productSlug: 'cocoa-cloud', quantity: 999 });
       return {
         reference, createdAt, paidAt: createdAt, checkoutKey: randomUUID(), fingerprint: randomUUID(),
         customer: product.customer, fulfillment: product.fulfillment, totals: product.totals, items,
@@ -737,6 +751,9 @@ describe('advanced automation', () => {
     expect(based.text).not.toContain('berry-bliss');
     expect(based.text).not.toContain('golden-mango');
     expect(based.text).not.toContain('passion-cooler');
+    const catalogue = await request(app).get('/api/catalogue').expect(200);
+    expect(catalogue.body.popularSlugs[0]).toBe('berry-bliss');
+    expect(catalogue.body.popularSlugs.slice(1).sort()).toEqual(['golden-mango', 'island-fruit-bowl']);
   });
 });
 

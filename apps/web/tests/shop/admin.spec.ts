@@ -114,6 +114,8 @@ test('customer sees verified suggestions and owner can save an AI fallback repor
   await page.getByRole('button', { name: 'Insights' }).click();
   await page.getByRole('button', { name: 'Generate report' }).click();
   await expect(page.getByLabel('Saved report')).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Sales across the last two complete periods' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Common complaints' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'AI usage over the last 30 days' })).toBeVisible();
   await expect(page.getByText('Model provider is unconfigured.')).toBeVisible();
   await page.getByRole('button', { name: 'Generate draft' }).click();

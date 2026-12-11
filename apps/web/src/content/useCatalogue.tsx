@@ -8,6 +8,7 @@ const choice = z.object({ id: z.string(), name: localText, price: z.number().int
 
 const schema = z.object({
   categories: z.array(z.object({ slug: z.string(), name: localText })),
+  popularSlugs: z.array(z.string()).default([]),
   products: z.array(z.object({
     slug: z.string(),
     category: z.string(),
@@ -23,8 +24,11 @@ const schema = z.object({
   })),
 });
 
-type Catalogue = { categories: Category[]; products: Product[]; demo: boolean };
-const demoCatalogue: Catalogue = { categories, products, demo: true };
+type Catalogue = { categories: Category[]; products: Product[]; demo: boolean; popularSlugs: string[]; samplePopularity?: boolean };
+const demoCatalogue: Catalogue = {
+  categories, products, demo: true,
+  popularSlugs: ['golden-mango', 'cocoa-cloud', 'island-fruit-bowl'], samplePopularity: true,
+};
 const useApi = import.meta.env.VITE_CATALOGUE_MODE === 'api';
 
 async function fetchCatalogue(signal: AbortSignal): Promise<Catalogue> {

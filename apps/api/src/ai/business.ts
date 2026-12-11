@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { revenueReport } from '../admin/reports.ts';
+import { salesSnapshot } from '../admin/reports.ts';
 import { currentShop } from '../admin/settings.ts';
 import { Product } from '../catalogue/models.ts';
 import { HttpError, isDuplicateKey } from '../http.ts';
@@ -27,15 +27,13 @@ const draftText = z.strictObject({ content: z.string().trim().min(1).max(1600) }
 
 export async function createReport(period: 'day' | 'week' | 'month', language: Language, runner: Pick<AiRunner, 'complete'>, schedule?: { key: string; start: Date; end: Date }) {
   const shop = await currentShop();
-  const rows = await revenueReport(period, schedule);
-  const totals = rows.reduce((value, row) => ({ revenue: value.revenue + row.revenue, paidOrders: value.paidOrders + row.paidOrders }), { revenue: 0, paidOrders: 0 });
-  const metrics = { totals, rows, ...(schedule && { window: { start: schedule.start.toISOString(), end: schedule.end.toISOString() } }) };
-  const proposed = shop.aiEnabled && rows.length ? await runner.complete('reporting',
+  const metrics = await salesSnapshot(period, schedule && { start: schedule.start, end: schedule.end });
+  const proposed = shop.aiEnabled && (metrics.rows.length || metrics.comparison.previous.paidOrders) ? await runner.complete('reporting',
     'Summarize the verified sales metrics qualitatively in the requested language. Return JSON with summary and insights. Do not write figures, numbers, estimates, promises, or unsupported reasons.',
     { metrics, language }, qualitative) : undefined;
   const model = proposed && !/\p{N}/u.test([proposed.summary, ...proposed.insights].join(' ')) ? proposed : undefined;
   const fallback = {
-    summary: rows.length
+    summary: metrics.rows.length
       ? language === 'si' ? 'ගෙවූ ඇණවුම් සංඛ්‍යා වගුවට ඇතුළත් කර ඇත.' : 'The table shows the paid order and revenue figures for this period.'
       : language === 'si' ? 'මෙම කාලය සඳහා ගෙවූ ඇණවුම් නැත.' : 'There are no paid orders for this period.',
     insights: [],
@@ -85,10 +83,21 @@ export async function createDraft(input: z.infer<typeof draftInput>, runner: AiR
 }
 
 export async function feedbackSummary() {
-  const [sentiments, topics, count] = await Promise.all([
+  const rankTopics = [
+    { $unwind: '$topics' }, { $group: { _id: '$topics', count: { $sum: 1 } } },
+    { $sort: { count: -1 as const, _id: 1 as const } }, { $limit: 12 },
+  ];
+  const [sentiments, [topicGroups], count] = await Promise.all([
     ReviewAnalysis.aggregate([{ $group: { _id: '$sentiment', count: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
-    ReviewAnalysis.aggregate([{ $unwind: '$topics' }, { $group: { _id: '$topics', count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }, { $limit: 12 }]),
+    ReviewAnalysis.aggregate([
+      { $project: { sentiment: 1, topics: { $setUnion: [{ $ifNull: ['$topics', []] }, []] } } },
+      { $facet: {
+        topics: rankTopics,
+        praise: [{ $match: { sentiment: 'positive' } }, ...rankTopics],
+        complaints: [{ $match: { sentiment: 'negative' } }, ...rankTopics],
+      } },
+    ]),
     Review.countDocuments(),
   ]);
-  return { count, sentiments, topics };
+  return { count, sentiments, ...(topicGroups ?? { topics: [], praise: [], complaints: [] }) };
 }

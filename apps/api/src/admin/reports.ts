@@ -1,16 +1,18 @@
 import { User } from '../auth/models.ts';
 import { Order } from '../ordering/models.ts';
 import { orderView } from '../ordering/routes.ts';
+import { paidSales, rankProducts } from '../ordering/sales.ts';
 import { Stock } from './models.ts';
+import { closedReportWindow, type ReportPeriod } from './reportPeriods.ts';
 
 const timezone = 'Asia/Colombo';
 const dayMs = 24 * 60 * 60 * 1000;
 const recentStates = ['pending', 'confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery'];
 
-export async function revenueReport(period: 'day' | 'week' | 'month', window?: { start: Date; end: Date }) {
+export async function revenueReport(period: ReportPeriod, window?: { start: Date; end: Date }) {
   const start = window?.start ?? new Date(Date.now() - dayMs * (period === 'day' ? 31 : 366));
   return Order.aggregate<{ period: string; revenue: number; paidOrders: number }>([
-    { $match: { paymentStatus: 'paid', orderStatus: { $ne: 'cancelled' }, paymentEnvironment: { $nin: ['simulator', 'sandbox'] }, paidAt: { $gte: start, ...(window && { $lt: window.end }) } } },
+    { $match: { ...paidSales, paidAt: { $gte: start, ...(window && { $lt: window.end }) } } },
     { $group: {
       _id: { $dateTrunc: { date: '$paidAt', unit: period, timezone, ...(period === 'week' ? { startOfWeek: 'monday' } : {}) } },
       revenue: { $sum: '$totals.total' }, paidOrders: { $sum: 1 },
@@ -18,6 +20,30 @@ export async function revenueReport(period: 'day' | 'week' | 'month', window?: {
     { $sort: { _id: 1 } },
     { $project: { _id: 0, period: { $dateToString: { date: '$_id', format: '%Y-%m-%d', timezone } }, revenue: 1, paidOrders: 1 } },
   ]);
+}
+
+function sumRevenue(rows: Awaited<ReturnType<typeof revenueReport>>) {
+  return rows.reduce((totals, row) => ({ revenue: totals.revenue + row.revenue, paidOrders: totals.paidOrders + row.paidOrders }), { revenue: 0, paidOrders: 0 });
+}
+
+function reportDates({ start, end }: { start: Date; end: Date }) {
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+export async function salesSnapshot(period: ReportPeriod, window?: { start: Date; end: Date }) {
+  const current = window ?? closedReportWindow(period);
+  const previous = closedReportWindow(period, current.start);
+  const [rows, currentRows, previousRows, topProducts] = await Promise.all([
+    revenueReport(period, window),
+    window ? undefined : revenueReport(period, current),
+    revenueReport(period, previous),
+    rankProducts({ ...paidSales, paidAt: { $gte: current.start, $lt: current.end } }, 5),
+  ]);
+  const comparison = {
+    current: { ...reportDates(current), ...sumRevenue(currentRows ?? rows) },
+    previous: { ...reportDates(previous), ...sumRevenue(previousRows) },
+  };
+  return { totals: sumRevenue(rows), rows, comparison, topProducts, ...(window && { window: reportDates(window) }) };
 }
 
 export async function dashboard() {
@@ -34,12 +60,7 @@ export async function dashboard() {
     ]),
     User.countDocuments({ role: 'customer' }),
     Order.find().sort({ createdAt: -1 }).limit(8).lean(),
-    Order.aggregate([
-      { $match: { orderStatus: { $ne: 'cancelled' } } },
-      { $unwind: '$items' },
-      { $group: { _id: '$items.productSlug', name: { $first: '$items.name' }, units: { $sum: '$items.quantity' } } },
-      { $sort: { units: -1, _id: 1 } }, { $limit: 8 },
-    ]),
+    rankProducts({ orderStatus: { $ne: 'cancelled' } }, 8),
     Stock.find({ $expr: { $lte: ['$onHand', '$threshold'] } }).sort({ onHand: 1 }).limit(20).lean(),
     revenueReport('day'),
   ]);

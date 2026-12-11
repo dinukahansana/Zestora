@@ -15,9 +15,10 @@ export function HomePage() {
   const language = languageOf(i18n.resolvedLanguage);
   const reducedMotion = useReducedMotion();
   const catalogue = useCatalogue();
-  const { categories, products, demo } = catalogue.data ?? { categories: [], products: [], demo: false };
+  const { categories, products, demo, popularSlugs, samplePopularity } = catalogue.data ?? { categories: [], products: [], demo: false, popularSlugs: [], samplePopularity: false };
   const featured = products.filter(product => product.featured);
-  const popular = demo ? products.filter(product => ['golden-mango', 'cocoa-cloud', 'island-fruit-bowl'].includes(product.slug)) : products.slice(0, 3);
+  const ranked = popularSlugs.flatMap(slug => products.filter(product => product.available && product.slug === slug));
+  const popular = ranked.length ? ranked : products.filter(product => product.available).slice(0, 3);
   const seasonal = products.find(product => product.category === 'seasonal' && product.available) ?? products.find(product => product.category === 'seasonal');
 
   return (
@@ -111,8 +112,8 @@ export function HomePage() {
       </section>}
 
       {popular.length > 0 && <section className="container-wide section-space">
-        <h2 className="display-title">{t(demo ? 'home.popular' : 'home.more')}</h2>
-        {demo && <p className="mt-2 text-muted">{t('home.popularText')}</p>}
+        <h2 className="display-title">{t(ranked.length ? 'home.popular' : 'home.more')}</h2>
+        {samplePopularity && <p className="mt-2 text-muted">{t('home.popularText')}</p>}
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
           {popular.map(product => (
             <Link to={`/menu/${product.slug}`} key={product.slug} className="flex items-center gap-3 rounded-xl border border-line bg-paper p-2.5 font-extrabold hover:bg-moss/40">

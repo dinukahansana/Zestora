@@ -119,4 +119,10 @@ Render serves the public staging storefront and `/api/ready` reports a connected
 
 The local browser suite covers the cash delivery lifecycle from a new order through dispatch, completion, and cash payment confirmation. A guest using the tracking key sees the completed order and paid status. Order completion and cash settlement are stored and displayed as separate states.
 
-PayHere rejected the default Render hostname in Sandbox. The owner contacted PayHere Support about approving it. The external payment test still needs an approved integration domain and its sandbox credentials. External SMTP, Cloudinary, hosted n8n, and model provider checks remain pending.
+PayHere Support confirmed that Sandbox and Live require a root domain. The external payment test still needs an approved integration domain and its sandbox credentials. External SMTP, Cloudinary, hosted n8n, and model provider checks remain pending.
+
+## Follow-up milestone · Sales and feedback
+
+The homepage ranks available products by units sold in completed, paid orders over the last 30 days. Sandbox and simulator orders are excluded. When sales data is empty, shoppers see available products under More from the menu.
+
+New saved reports compare consecutive closed Colombo calendar periods and show top products for the latest period. Existing snapshots remain readable. Feedback insights show topics, complaints, and praise, with each topic counted once per review.

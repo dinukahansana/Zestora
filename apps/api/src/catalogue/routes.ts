@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { HttpError, parseInput } from '../http.ts';
+import { paidSales, rankProducts } from '../ordering/sales.ts';
 import { withStockAvailability } from './availability.ts';
 import { Category, Product } from './models.ts';
 import { slugSchema } from './schemas.ts';
@@ -36,7 +37,11 @@ catalogueRouter.get('/catalogue', async (_request, response) => {
   const categories = await publishedCategories();
   const products = await Product.find({ published: true, category: { $in: categories.map(category => category.slug) } })
     .select(publicFields).sort(sortOrder.featured).lean();
-  response.json({ categories, products: await withStockAvailability(products) });
+  const items = await withStockAvailability(products);
+  const available = items.filter(item => item.available).map(item => item.slug);
+  const ranking = available.length
+    ? await rankProducts({ ...paidSales, orderStatus: 'completed', paidAt: { $gte: new Date(Date.now() - 30 * 86400000) } }, 3, available) : [];
+  response.json({ categories, products: items, popularSlugs: ranking.map(item => item._id) });
 });
 
 catalogueRouter.get('/products', async (request, response) => {

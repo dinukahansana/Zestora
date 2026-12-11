@@ -1,28 +1,13 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { currentShop } from '../admin/settings.ts';
+import { closedReportWindow, reportPeriods } from '../admin/reportPeriods.ts';
 import { createReport } from '../ai/business.ts';
 import { AiRun, BusinessReport } from '../ai/models.ts';
 import type { AiProvider } from '../ai/provider.ts';
 import { isDuplicateKey } from '../http.ts';
 
-const colomboOffset = (5 * 60 + 30) * 60000;
-const day = 86400000;
-
 export function closedReportWindows(now = new Date()) {
-  const local = new Date(now.getTime() + colomboOffset);
-  const year = local.getUTCFullYear();
-  const month = local.getUTCMonth();
-  const today = Date.UTC(year, month, local.getUTCDate());
-  const monday = today - ((local.getUTCDay() + 6) % 7) * day;
-  const window = (period: 'day' | 'week' | 'month', first: number, boundary: number) => ({
-    period, start: new Date(first - colomboOffset), end: new Date(boundary - colomboOffset),
-    key: period + ':' + new Date(first).toISOString().slice(0, 10),
-  });
-  return [
-    window('day', today - day, today),
-    window('week', monday - 7 * day, monday),
-    window('month', Date.UTC(year, month - 1, 1), Date.UTC(year, month, 1)),
-  ];
+  return reportPeriods.map(period => closedReportWindow(period, now));
 }
 
 export function authorizedSchedule(supplied: string, key: string) {
