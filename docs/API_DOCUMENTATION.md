@@ -44,6 +44,9 @@ Error responses use `{ error: { code, message, fields? } }`. Invalid input uses 
 | `POST /api/orders/quote` | Send `{ items, fulfillment, coupon? }`. Each item is `{ productSlug, sizeId, addOnIds, quantity }`. Fulfilment is `{ type: "pickup" }` or `{ type: "delivery", zoneId }`. Returns priced items, totals, and LKR currency. |
 | `POST /api/orders` | Add `customer: {name,email,phone}`, `expectedTotal`, a UUID `checkoutKey`, and a guest key for a guest. Delivery also requires `address` and allows `instructions`. Either option can include an ISO `preferredAt`. Optional `notes` and coupon are accepted. Returns `{ order }` with HTTP 201, or HTTP 200 for an identical retry. |
 | `POST /api/orders/track` | Send `{ reference, key }` for an order placed without an account. |
+| `POST /api/orders/recovery/request` | Send `{ reference, email, language? }`. When mail is configured, returns the same 202 for matching and non-matching details. A matching guest order can receive a recovery link at its checkout email. |
+| `POST /api/orders/recovery/redeem` | Send `{ reference, token }` from the link within 30 minutes. Returns the new `{ reference, key }` and atomically invalidates the link and old tracking key. |
+| `POST /api/shop/contact` | Send `{ name, email, message, language? }`. The server sends only to the configured shop inbox and returns 204 on delivery to the mail transport. |
 | `GET /api/orders/mine` | Returns the signed-in customer's latest 100 orders as `{ orders }`. |
 | `GET /api/orders/mine/:reference` | Returns `{ order }` only to its owner. |
 | `GET /api/account` | Returns `{ user, addresses }` to the signed-in customer. |
@@ -74,7 +77,7 @@ All routes under `/api/admin` require an administrator session. Unauthenticated 
 | `POST /admin/images` | Upload raw JPEG, PNG, or WebP bytes. Returns `{ url }` from Cloudinary after re-encoding the image. |
 | `GET /admin/audit` | Last 100 administrative actions. |
 
-`GET /api/shop/storefront` returns public brand and contact settings. Checkout settings and public presentation are read from the same shop record.
+`GET /api/shop/storefront` returns public brand and contact settings, editable page content, and whether the site can send contact messages directly. Checkout settings and public brand information share the shop record. `GET /api/admin/storefront` returns editable content with its version. `PUT /api/admin/storefront` takes `{ version, content }` and returns 409 if a newer version has been saved.
 
 ## Online payments
 

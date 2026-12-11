@@ -119,6 +119,9 @@ export interface OrderRecord {
   fingerprint: string;
   userId?: Types.ObjectId;
   guestHash?: string;
+  guestRecoveryHash?: string;
+  guestRecoveryExpiry?: Date;
+  guestRecoverySentAt?: Date;
   customer: CheckoutInput['customer'];
   fulfillment: CheckoutInput['fulfillment'];
   notes: string;
@@ -143,6 +146,9 @@ const orderSchema = new Schema<OrderRecord>({
   fingerprint: { type: String, required: true },
   userId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
   guestHash: { type: String, select: false },
+  guestRecoveryHash: { type: String, select: false },
+  guestRecoveryExpiry: { type: Date, select: false },
+  guestRecoverySentAt: { type: Date, select: false },
   customer: { type: new Schema({ name: String, email: String, phone: String }, { _id: false }), required: true },
   fulfillment: { type: new Schema({
     type: { type: String, enum: ['pickup', 'delivery'], required: true },

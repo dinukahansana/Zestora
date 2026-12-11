@@ -49,8 +49,11 @@ export async function currentShop() {
   };
 }
 
-export const storefrontSettingsRouter = Router();
-storefrontSettingsRouter.get('/shop/storefront', async (_request, response) => {
-  const [shop, storefront] = await Promise.all([currentShop(), savedStorefront()]);
-  response.json({ ...shop.presentation, content: storefront.content });
-});
+export function storefrontSettingsRouter(mailAvailable: boolean) {
+  const router = Router();
+  router.get('/shop/storefront', async (_request, response) => {
+    const [shop, storefront] = await Promise.all([currentShop(), savedStorefront()]);
+    response.json({ ...shop.presentation, content: storefront.content, contactFormAvailable: mailAvailable && !!shop.presentation.email });
+  });
+  return router;
+}

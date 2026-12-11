@@ -11,6 +11,7 @@ interface EventRow {
   nextAttempt: string;
   lastError?: string;
   noticeStatus?: 'queued' | 'sending' | 'sent' | 'failed' | 'suppressed';
+  staffNoticeStatus?: EventRow['noticeStatus'];
 }
 
 export function AutomationAdmin() {
@@ -44,12 +45,13 @@ export function AutomationAdmin() {
     </label>
     <RequestError error={error ?? query.error} />
     <ul className="grid gap-2">
-      {query.data?.items.map(({ event, state, attempts, lastError, nextAttempt, noticeStatus }) => (
+      {query.data?.items.map(({ event, state, attempts, lastError, nextAttempt, noticeStatus, staffNoticeStatus }) => (
         <li key={event.eventId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3 text-sm">
           <div className="min-w-0">
             <strong>{t(`automation.event.${event.eventType.replace('.', '_')}`, { defaultValue: event.eventType })}</strong>
             <span className="block break-all text-muted">{event.resourceId} · {new Date(event.occurredAt).toLocaleString()}</span>
             {noticeStatus && <span className="block text-xs text-muted">{t('automation.mail', { state: t(`automation.notice.${noticeStatus}`) })}</span>}
+            {staffNoticeStatus && <span className="block text-xs text-muted">{t('automation.staffMail', { state: t(`automation.notice.${staffNoticeStatus}`) })}</span>}
             {state === 'retry' && <span className="block text-xs text-muted">{t('automation.nextAttempt', { time: new Date(nextAttempt).toLocaleString() })}</span>}
             {lastError && <span className="block text-xs text-muted">{lastError}</span>}
           </div>

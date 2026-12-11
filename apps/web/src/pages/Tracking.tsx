@@ -34,6 +34,9 @@ export function TrackingPage() {
   const { t } = useTranslation();
   const account = useAccount();
   const [params] = useSearchParams();
+  const location = useLocation();
+  const reference = params.get('reference') ?? '';
+  const initialKey = (location.state as { recoveredKey?: string } | null)?.recoveredKey;
   const [order, setOrder] = useState<Order>();
   const [trackingKey, setTrackingKey] = useState('');
   const [pending, setPending] = useState(false);
@@ -65,10 +68,11 @@ export function TrackingPage() {
       <PageHeading title={t('commerce.track')} />
       <div className="container-wide grid max-w-3xl gap-4 py-8">
         <form className="grid gap-3 rounded-2xl border border-line bg-paper p-5" onSubmit={event => void submit(event)}>
-          <label className="grid gap-1 text-sm font-bold">{t('commerce.reference')}<input className="field" name="reference" defaultValue={params.get('reference') ?? ''} maxLength={22} required /></label>
-          <label className="grid gap-1 text-sm font-bold">{t('commerce.trackingKey')}<input className="field" name="key" maxLength={43} required={!account.data} /></label>
+          <label className="grid gap-1 text-sm font-bold">{t('commerce.reference')}<input className="field" name="reference" defaultValue={reference} maxLength={22} required /></label>
+          <label className="grid gap-1 text-sm font-bold">{t('commerce.trackingKey')}<input className="field" name="key" maxLength={43} defaultValue={initialKey} required={!account.data} /></label>
           {account.data && <p className="text-sm text-muted">{t('commerce.signedTracking')}</p>}
           <button className="button button-primary w-fit" type="submit" disabled={pending}>{t(pending ? 'common.loading' : 'commerce.findOrder')}</button>
+          <Link className="w-fit text-sm font-bold underline" to={reference ? `/track/recover?reference=${encodeURIComponent(reference)}` : '/track/recover'}>{t('recovery.lostKey')}</Link>
         </form>
         <RequestError error={error} />
         {order && <><OrderDetails order={order} /><PaymentAction order={order} guestKey={trackingKey || undefined} onStatus={status => setOrder({ ...order, paymentStatus: status })} />{account.data && !trackingKey && order.orderStatus === 'completed' && <ReviewForm key={order.reference} order={order} />}</>}

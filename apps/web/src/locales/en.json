@@ -118,6 +118,9 @@
     "name": "Your name",
     "message": "Message",
     "openEmail": "Open email draft",
+    "sendMessage": "Send message",
+    "directHint": "Send your message to the shop. Replies go to the email you enter.",
+    "sent": "Your message was sent.",
     "formHint": "Your email app will open with a draft for you to review and send.",
     "subject": "Message for Zestora",
     "nameError": "Enter a name between 2 and 100 characters.",
@@ -251,6 +254,17 @@
     "confirmation": "Order confirmation",
     "feedbackEmail": "Email me one feedback invitation for this order."
   },
+  "recovery": {
+    "title": "Recover guest tracking key",
+    "lostKey": "Lost your guest tracking key?",
+    "requestHint": "Enter your order reference and the email used at guest checkout.",
+    "send": "Email recovery link",
+    "sent": "If the details match a guest order, a recovery link will be sent to the checkout email.",
+    "redeemHint": "Confirm to generate a new tracking key. This replaces the previous key.",
+    "redeem": "Get new tracking key",
+    "requestAnother": "Request another recovery link",
+    "replaced": "Your new tracking key is ready. Copy it before leaving this page."
+  },
   "account": {
     "title": "Account",
     "signIn": "Sign in",
@@ -313,6 +327,10 @@
     "INVALID_FULFILLMENT_TIME": "Choose a time within the next 30 days.",
     "ADDRESS_LIMIT": "You can save up to ten addresses.",
     "RESET_UNAVAILABLE": "Password reset email is unavailable. Contact the shop for help.",
+    "TRACKING_RECOVERY_UNAVAILABLE": "Tracking recovery email is unavailable. Contact the shop for help.",
+    "TRACKING_RECOVERY_INVALID": "This recovery link is invalid or expired. Request a new link.",
+    "CONTACT_UNAVAILABLE": "The contact form is unavailable. Use the shop’s contact details to get in touch.",
+    "CONTACT_SEND_FAILED": "The message could not be sent. Try again or contact the shop directly.",
     "RESET_INVALID": "This reset link is invalid or expired.",
     "DUPLICATE_RECORD": "That identifier is already in use.",
     "INGREDIENTS_MISMATCH": "Enter the same number of ingredient lines in both languages.",
@@ -456,6 +474,7 @@
     "filter": "Workflow status",
     "allStates": "All statuses",
     "mail": "Email status · {{state}}",
+    "staffMail": "Staff alert · {{state}}",
     "nextAttempt": "Next attempt · {{time}}",
     "notice": {
       "queued": "Queued",

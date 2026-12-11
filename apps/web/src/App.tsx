@@ -21,6 +21,7 @@ const CheckoutPage = lazy(() => import('./pages/CartCheckout').then(module => ({
 const AccountPage = lazy(() => import('./pages/Account').then(module => ({ default: module.AccountPage })));
 const ConfirmationPage = lazy(() => import('./pages/Tracking').then(module => ({ default: module.ConfirmationPage })));
 const TrackingPage = lazy(() => import('./pages/Tracking').then(module => ({ default: module.TrackingPage })));
+const GuestRecoveryPage = lazy(() => import('./pages/GuestRecovery'));
 const PasswordPage = lazy(() => import('./pages/Tracking').then(module => ({ default: module.PasswordPage })));
 
 export function App() {
@@ -47,6 +48,7 @@ export function App() {
           <Route path="checkout" element={<LiveOrdering><CheckoutPage /></LiveOrdering>} />
           <Route path="order-confirmation" element={<LiveOrdering><ConfirmationPage /></LiveOrdering>} />
           <Route path="track" element={<LiveOrdering><TrackingPage /></LiveOrdering>} />
+          <Route path="track/recover" element={<LiveOrdering><GuestRecoveryPage /></LiveOrdering>} />
           <Route path="account" element={<LiveOrdering><AccountPage /></LiveOrdering>} />
           <Route path="forgot-password" element={<LiveOrdering><PasswordPage /></LiveOrdering>} />
           <Route path="reset-password" element={<LiveOrdering><PasswordPage reset /></LiveOrdering>} />

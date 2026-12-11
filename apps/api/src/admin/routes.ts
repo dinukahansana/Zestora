@@ -10,7 +10,7 @@ import { categoryInput, productInput, productValues, slugSchema } from '../catal
 import type { AppConfig } from '../config.ts';
 import { HttpError, isDuplicateKey, parseInput } from '../http.ts';
 import type { SendEmail } from '../mail.ts';
-import { deliverNotice, Notification, prepareNotice } from '../notifications.ts';
+import { deliverNotice, Notification, prepareNotice, staffOrderNoticeKey } from '../notifications.ts';
 import { Coupon, Order, orderStates, Shop, type OrderRecord, type OrderState } from '../ordering/models.ts';
 import { restoreStock } from '../ordering/inventory.ts';
 import { orderView } from '../ordering/routes.ts';
@@ -85,10 +85,15 @@ export function adminRouter(config: AppConfig, uploadImage?: UploadImage, sendEm
     const { state } = parseInput(z.strictObject({ state: z.enum(eventStates).optional() }), request.query);
     const rows = await Outbox.find(state ? { state } : {}).sort({ createdAt: -1 }).limit(100)
       .select('event state attempts nextAttempt deliveredAt processedAt lastError noticeKey').lean();
-    const keys = rows.flatMap(row => row.noticeKey ? [row.noticeKey] : row.event.eventType === 'inventory.low_stock' ? ['stock:' + row.event.eventId] : []);
+    const staffKey = (row: typeof rows[number]) => row.event.eventType === 'order.created' ? staffOrderNoticeKey(row.event.resourceId) : '';
+    const customerKey = (row: typeof rows[number]) => row.noticeKey ?? (row.event.eventType === 'inventory.low_stock' ? 'stock:' + row.event.eventId : '');
+    const keys = rows.flatMap(row => [customerKey(row), staffKey(row)]).filter(Boolean);
     const notices = await Notification.find({ key: { $in: keys } }).select('key status').lean();
     const delivery = new Map(notices.map(notice => [notice.key, notice.status]));
-    const items = rows.map(({ noticeKey, ...row }) => ({ ...row, noticeStatus: delivery.get(noticeKey ?? 'stock:' + row.event.eventId) }));
+    const items = rows.map(row => {
+      const { noticeKey, ...details } = row;
+      return { ...details, noticeStatus: delivery.get(customerKey(row)), staffNoticeStatus: delivery.get(staffKey(row)) };
+    });
     response.json({ enabled: automationConfigured(config), scheduleEnabled: !!config.n8nScheduleKey, items });
   });
   router.post('/automation/:eventId/retry', async (request, response) => {

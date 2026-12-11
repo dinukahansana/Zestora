@@ -94,12 +94,19 @@ try {
   assert.equal(js.status(), 200);
   assert.match(js.headers()['cache-control'], /max-age=31536000, immutable/);
   assert.equal((await session.request.get(origin + '/images/hero.webp')).status(), 200);
-  for (const [route, heading] of [['/menu', 'The menu'], ['/menu/golden-mango', 'Golden Mango'], ['/assistant', 'Menu assistant'], ['/recommendations', 'Find a drink']]) {
+  for (const [route, heading] of [
+    ['/menu', 'The menu'], ['/menu/golden-mango', 'Golden Mango'], ['/assistant', 'Menu assistant'],
+    ['/recommendations', 'Find a drink'], ['/track/recover', 'Recover guest tracking key'],
+  ]) {
     assert.equal((await page.goto(origin + route))?.status(), 200);
     await page.getByRole('heading', { name: heading }).first().waitFor();
     const viewport = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, width: innerWidth }));
     assert(viewport.content <= viewport.width, route + ' scrolls horizontally on mobile.');
   }
+  assert.equal(await page.getByRole('textbox', { name: 'Email', exact: true }).count(), 1);
+  assert.equal((await session.request.post(origin + '/api/orders/recovery/request', { data: {
+    reference: 'Z-00000000000000000000', email: 'release-test@zestora.example',
+  } })).status(), 503);
   const login = await session.request.post(origin + '/api/auth/login', { data: { email: ownerEmail, password }, headers: { Origin: origin } });
   assert.equal(login.status(), 200);
   const cookie = (await session.cookies()).find(item => item.name === '__Host-zestora-session');

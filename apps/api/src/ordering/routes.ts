@@ -8,7 +8,7 @@ import { sessionAccess } from '../auth/routes.ts';
 import type { AppConfig } from '../config.ts';
 import { HttpError, isDuplicateKey, parseInput } from '../http.ts';
 import type { SendEmail } from '../mail.ts';
-import { deliverNotice, prepareNotice } from '../notifications.ts';
+import { deliverNotice, prepareNotice, prepareStaffOrderNotice } from '../notifications.ts';
 import { Payment } from '../payments/models.ts';
 import { paymentMode } from '../payments/payhere.ts';
 import { consumeStock } from './inventory.ts';
@@ -115,10 +115,11 @@ export function orderingRouter(config: AppConfig, sendEmail?: SendEmail) {
         await order.save({ session });
         if (online) await new Payment({ orderReference: reference, environment: mode, amount: priced.totals.total }).save({ session });
         const key = await prepareNotice(order, 'created', session, sendEmail);
+        const staffKey = await prepareStaffOrderNotice(order, config.siteOrigin, session, sendEmail);
         await recordEvent('order.created', order.reference, { fulfillment: input.fulfillment.type, paymentMethod: order.paymentMethod }, session, key);
-        return { order, key };
+        return { order, key, staffKey };
       });
-      if (!automationConfigured(config)) void deliverNotice(created.key, sendEmail);
+      if (!automationConfigured(config)) void Promise.all([deliverNotice(created.key, sendEmail), deliverNotice(created.staffKey, sendEmail)]);
       response.status(201).json({ order: orderView(created.order) });
     } catch (error) {
       if (isDuplicateKey(error)) {

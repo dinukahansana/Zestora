@@ -195,3 +195,28 @@ test('owner edits bilingual storefront copy and imagery for public pages', async
   await page.getByRole('button', { name: /වත්තේ කඩයේ කවුන්ටරය/ }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
+
+test('a customer can send a message to the shop without leaving the website', async ({ page, browser, baseURL }) => {
+  const inbox = 'browser-contact@zestora.example';
+  await signIn(page);
+  await page.getByRole('button', { name: 'Business settings' }).click();
+  await page.locator('input[name="email"]').fill(inbox);
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved.');
+  const customer = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } });
+  try {
+    await customer.goto('/contact');
+    await customer.getByLabel('Your name').fill('Browser Contact');
+    await customer.getByLabel('Email', { exact: true }).fill('browser-message@zestora.example');
+    await customer.getByLabel('Message', { exact: true }).fill('Can the shop prepare this order for pickup?');
+    await customer.getByRole('button', { name: 'Send message' }).click();
+    await expect(customer.getByRole('status')).toHaveText('Your message was sent.');
+    const inboxResponse = await customer.request.get('/api/__test/inbox', { params: { to: inbox } });
+    const messages = await inboxResponse.json() as { subject: string; to: string; replyTo?: string }[];
+    expect(messages.filter(message => message.subject === 'Message from the shop website'))
+      .toEqual([expect.objectContaining({ to: inbox, replyTo: 'browser-message@zestora.example' })]);
+    await expect.poll(() => customer.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  } finally {
+    await customer.close();
+  }
+});

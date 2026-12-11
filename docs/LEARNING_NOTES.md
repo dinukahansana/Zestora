@@ -101,3 +101,11 @@ CI installs from the lockfile and reruns release tests against a temporary datab
 A policy document holds a private draft and a separate published copy. Saving advances the draft version, so a second tab with an older version cannot overwrite the new edit. Publishing copies both languages and the version into the public snapshot. MongoDB saves the edit or publication with its admin audit entry in one transaction.
 
 The refund page and assistant use the same public snapshot. For a question about a specific policy, the assistant selects a relevant paragraph and links to the full policy. The answer uses the shop's saved words and works with the external model switched off. A policy waiting for publication still has a clearly labeled preview page.
+
+## Storefront rankings and communication
+
+MongoDB sorts products by the quantities from qualifying sales. The storefront exposes only the ordered product IDs. The sales report saves the original figures alongside the model summary, which makes it possible to check the explanation against the source figures later.
+
+The storefront editor sends the version originally loaded with the form. MongoDB checks that version while saving, so a stale form cannot replace a coworker's newer edits. The public pages keep their defaults wherever the owner clears a custom field.
+
+An order can have separate customer and staff notification jobs. Each job has its own unique key, so retrying the order event leaves one send for each recipient. Guest recovery also uses a one-time key, but it proves access to the order's email address before the server replaces the stored tracking-key hash.

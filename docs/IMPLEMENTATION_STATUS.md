@@ -130,3 +130,9 @@ New saved reports compare consecutive closed Colombo calendar periods and show t
 ## Follow-up milestone · Editable storefront
 
 Admins can change bilingual homepage, About, and Gallery copy and select approved image URLs in Storefront content. Custom photos have English and Sinhala descriptions. Clearing a field restores its default, and saving uses a version check to protect against simultaneous edits.
+
+## Follow-up milestone · Customer and staff email
+
+New orders create an optional staff notification alongside the customer receipt. Staff see the order reference and dashboard link, and the Automation tab shows each send status. The shop inbox and notification preferences control the staff alert. The contact form sends to the shop inbox when mail is configured, with the caller's validated address as Reply-To.
+
+Guest recovery uses an expiring link sent to the checkout email. The one-time link issues a replacement tracking key. Only hashes are stored on the order. The API and browser checks use a captured mailer. Hosted delivery still needs a verified sender and a Render-compatible email transport.

@@ -29,6 +29,7 @@ export interface Presentation {
   defaultLanguage: 'en' | 'si';
   currency: 'LKR';
   content?: StorefrontContent | null;
+  contactFormAvailable?: boolean;
 }
 
 export function useShopPresentation() {
@@ -42,6 +43,7 @@ export function useShopContact() {
   const { data } = useShopPresentation();
   return {
     email: data?.email || environmentContact.email,
+    contactFormAvailable: data?.contactFormAvailable === true,
     phone: data?.phone || environmentContact.phone,
     address: { en: data?.address.en || environmentContact.address, si: data?.address.si || data?.address.en || environmentContact.address },
     hours: { en: data?.hours.en || environmentContact.hours.en, si: data?.hours.si || environmentContact.hours.si },

@@ -23,7 +23,7 @@ import { connectDatabase, disconnectDatabase } from '../src/database.ts';
 import type { Email } from '../src/mail.ts';
 import { Notification } from '../src/notifications.ts';
 import { Payment } from '../src/payments/models.ts';
-import { Coupon, Order } from '../src/ordering/models.ts';
+import { Coupon, Order, Shop } from '../src/ordering/models.ts';
 
 const run = promisify(execFile);
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -456,11 +456,85 @@ describe('PayHere and notifications', () => {
     expect(messages[1].text).toContain(reference);
     expect(messages[1].subject).toMatch(/තහවුරු/);
   });
+
+  test('the contact form delivers to the configured shop inbox and new orders alert staff once', async () => {
+    const inbox = 'staff-alert-test@zestora.example';
+    const previous = await Shop.findOne({ key: 'default' }).lean();
+    await Shop.updateOne({ key: 'default' }, { $set: { 'presentation.email': inbox } });
+    try {
+      const messages: Email[] = [];
+      const mailApp = createApp(config, async message => { messages.push(message); });
+      const form = { name: 'Contact Test', email: 'contact-buyer@zestora.example', message: 'Can I collect an order this afternoon?' };
+      const publicShop = await request(mailApp).get('/api/shop/storefront').expect(200);
+      expect(publicShop.body.contactFormAvailable).toBe(true);
+      await request(mailApp).post('/api/shop/contact').send({ ...form, to: 'another@zestora.example' }).expect(400);
+      await request(app).post('/api/shop/contact').send(form).expect(503);
+      const brokenMail = createApp(config, async () => { throw new Error('Test delivery failure'); });
+      await request(brokenMail).post('/api/shop/contact').send(form).expect(502);
+      await request(mailApp).post('/api/shop/contact').send(form).expect(204);
+      expect(messages[0]).toMatchObject({ to: inbox, replyTo: form.email });
+      expect(messages[0].text).toContain(form.message);
+
+      const body = { ...onlineOrder(), payment: 'cash', billing: undefined };
+      const created = await request(mailApp).post('/api/orders').send(body).expect(201);
+      const reference = created.body.order.reference;
+      await request(mailApp).post('/api/orders').send(body).expect(200);
+      await vi.waitFor(() => expect(messages).toHaveLength(3));
+      const alert = messages.find(message => message.subject === `New order ${reference}`);
+      expect(alert).toMatchObject({ to: inbox });
+      expect(alert?.text).toContain('/admin?tab=orders');
+      expect(alert?.text).not.toContain(buyer.email);
+      expect((await Notification.find({ key: reference + ':staff-created' })).length).toBe(1);
+    } finally {
+      await Shop.updateOne({ key: 'default' }, { $set: { 'presentation.email': previous?.presentation?.email ?? '' } });
+    }
+  });
+});
+
+test('a guest can rotate a lost tracking key once using a link sent to the checkout email', async () => {
+  const messages: Email[] = [];
+  const mailApp = createApp(config, async message => { messages.push(message); });
+  const originalKey = guestKey();
+  const customer = { ...buyer, email: 'recovery-guest@zestora.example' };
+  const placed = await request(app).post('/api/orders').send({
+    items: [mango], fulfillment: pickup, customer, expectedTotal: 1940, checkoutKey: randomUUID(), guestKey: originalKey,
+  }).expect(201);
+  const reference = placed.body.order.reference;
+  const recovery = '/api/orders/recovery';
+  const rejected = await request(mailApp).post(recovery + '/request').send({ reference, email: buyer.email }).expect(202);
+  expect(rejected.text).toBe('');
+  expect(messages).toHaveLength(0);
+  await request(mailApp).post(recovery + '/request').send({ reference, email: customer.email }).expect(202);
+  await request(mailApp).post(recovery + '/request').send({ reference, email: customer.email }).expect(202);
+  await vi.waitFor(() => expect(messages).toHaveLength(1));
+  expect(messages[0].to).toBe(customer.email);
+  const link = new URL(messages[0].text.split('\n').at(-1) ?? '');
+  expect(link.pathname).toBe('/track/recover');
+  expect(link.search).toBe('');
+  const proof = new URLSearchParams(link.hash.slice(1));
+  expect(proof.get('reference')).toBe(reference);
+  await request(app).post('/api/orders/track').send({ reference, key: originalKey }).expect(200);
+  const body = { reference, token: proof.get('token') };
+  const attempts = await Promise.all([1, 2].map(() => request(mailApp).post(recovery + '/redeem').send(body)));
+  expect(attempts.map(result => result.status).sort()).toEqual([200, 400]);
+  const result = attempts.find(item => item.status === 200)!;
+  expect(result.body).toMatchObject({ reference, key: expect.any(String) });
+  expect(result.body.key).not.toBe(originalKey);
+  await request(app).post('/api/orders/track').send({ reference, key: originalKey }).expect(404);
+  await request(app).post('/api/orders/track').send({ reference, key: result.body.key }).expect(200);
+  await Order.updateOne({ reference }, { $set: { guestRecoverySentAt: new Date(0) } });
+  await request(mailApp).post(recovery + '/request').send({ reference, email: customer.email }).expect(202);
+  await vi.waitFor(() => expect(messages).toHaveLength(2));
+  const expired = new URL(messages[1].text.split('\n').at(-1) ?? '');
+  await Order.updateOne({ reference }, { $set: { guestRecoveryExpiry: new Date(0) } });
+  await request(mailApp).post(recovery + '/redeem').send({ reference, token: new URLSearchParams(expired.hash.slice(1)).get('token') }).expect(400);
 });
 
 describe('automation delivery', () => {
   test('outbox survives an unavailable workflow and acknowledges a deduplicated retry', async () => {
     const messages: Email[] = [];
+    const previous = await Shop.findOne({ key: 'default' }).lean();
+    await Shop.updateOne({ key: 'default' }, { $set: { 'presentation.email': 'staff-outbox@zestora.example' } });
     const later = new Date(Date.now() + 86400000);
     await Outbox.updateMany({}, { $set: { nextAttempt: later } });
     const signingSecret = randomBytes(32).toString('hex');
@@ -505,7 +579,7 @@ describe('automation delivery', () => {
       await deliverOne(automated, new Date(Date.now() + 60000));
       const delivered = await Outbox.findById(initial?._id);
       expect(delivered).toMatchObject({ attempts: 2, state: 'delivered' });
-      expect(messages).toHaveLength(1);
+      expect(messages.map(message => message.to).sort()).toEqual([buyer.email, 'staff-outbox@zestora.example'].sort());
       if (!initial) throw new Error('Fixture event missing.');
       const now = String(Math.floor(Date.now() / 1000));
       const stale = String(Number(now) - 301);
@@ -519,10 +593,13 @@ describe('automation delivery', () => {
         .set('x-zestora-timestamp', now).set('x-zestora-signature', eventSignature(initial.event, now, signingSecret))
         .send(initial.event).expect(200);
       expect(duplicate.body.duplicate).toBe(true);
-      expect(messages).toHaveLength(1);
+      expect(messages).toHaveLength(2);
 
       const admin = request.agent(receiver);
       await admin.post('/api/auth/login').send({ email: demoEmail, password }).expect(200);
+      const status = await admin.get('/api/admin/automation').expect(200);
+      expect(status.body.items.find((item: { event: { resourceId: string } }) => item.event.resourceId === reference))
+        .toMatchObject({ noticeStatus: 'sent', staffNoticeStatus: 'sent' });
       await admin.post('/api/admin/automation/' + initial.event.eventId + '/retry').expect(409);
       unavailable = true;
       const second = await request(receiver).post('/api/orders').send({
@@ -535,6 +612,7 @@ describe('automation delivery', () => {
       await admin.post('/api/admin/automation/' + expired.event.eventId + '/retry').expect(204);
       expect(await Outbox.findById(expired._id)).toMatchObject({ state: 'queued', attempts: 0 });
     } finally {
+      await Shop.updateOne({ key: 'default' }, { $set: { 'presentation.email': previous?.presentation?.email ?? '' } });
       await new Promise<void>(resolve => relay.close(() => resolve()));
     }
   }, 15000);

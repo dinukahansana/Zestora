@@ -26,6 +26,7 @@ const events = {
   refunded: ['Your online payment was reversed', 'ඔබේ මාර්ගගත ගෙවීම ආපසු හරවා ඇත'],
 } satisfies Record<string, [string, string]>;
 type Notice = keyof typeof events;
+export const staffOrderNoticeKey = (reference: string) => `${reference}:staff-created`;
 
 export async function prepareNotice(order: OrderRecord, event: Notice, session: ClientSession, sendEmail?: SendEmail, siteOrigin?: string) {
   if (!sendEmail || (order.paymentEnvironment && order.paymentEnvironment !== 'live')) return;
@@ -42,12 +43,27 @@ export async function prepareNotice(order: OrderRecord, event: Notice, session: 
   return key;
 }
 
+export async function prepareStaffOrderNotice(order: OrderRecord, siteOrigin: string, session: ClientSession, sendEmail?: SendEmail) {
+  if (!sendEmail || (order.paymentEnvironment && order.paymentEnvironment !== 'live')) return;
+  const shop = await Shop.findOne({ key: 'default' }).select('notificationsEnabled presentation.email presentation.defaultLanguage').session(session).lean();
+  if (!shop?.presentation?.email || shop.notificationsEnabled === false) return;
+  const key = staffOrderNoticeKey(order.reference);
+  const si = shop.presentation.defaultLanguage === 'si';
+  const subject = si ? `නව ඇණවුම ${order.reference}` : `New order ${order.reference}`;
+  const instructions = si ? 'ඇණවුම පාලක පුවරුවෙන් බලන්න.' : 'Review this order in the dashboard.';
+  const text = `${subject}\n${instructions}\n${new URL('/admin?tab=orders', siteOrigin)}`;
+  await Notification.updateOne({ key }, { $setOnInsert: { key, to: shop.presentation.email, subject, text, status: 'queued' } }, { session, upsert: true, timestamps: false });
+  return key;
+}
+
 export async function deliverNotice(key?: string, sendEmail?: SendEmail) {
   if (!key || !sendEmail) return;
   try {
     const job = await Notification.findOneAndUpdate({ key, status: 'queued' }, { $set: { status: 'sending' } }, { returnDocument: 'after' }).lean();
     if (!job) return;
-    if (key.endsWith(':feedback') && await Shop.exists({ key: 'default', notificationsEnabled: false })) {
+    const staffRecipientChanged = key.endsWith(':staff-created') && !await Shop.exists({ key: 'default', 'presentation.email': job.to, notificationsEnabled: { $ne: false } });
+    const feedbackDisabled = key.endsWith(':feedback') && await Shop.exists({ key: 'default', notificationsEnabled: false });
+    if (staffRecipientChanged || feedbackDisabled) {
       await Notification.updateOne({ key, status: 'sending' }, { $set: { status: 'suppressed' } });
       return;
     }

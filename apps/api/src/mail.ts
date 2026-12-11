@@ -3,6 +3,7 @@ import type { AppConfig } from './config.ts';
 
 export interface Email {
   to: string;
+  replyTo?: string;
   subject: string;
   text: string;
 }

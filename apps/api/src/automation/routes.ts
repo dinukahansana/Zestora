@@ -5,7 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import type { AppConfig } from '../config.ts';
 import { HttpError, parseInput } from '../http.ts';
 import type { SendEmail } from '../mail.ts';
-import { deliverNotice, deliverStockNotice } from '../notifications.ts';
+import { deliverNotice, deliverStockNotice, staffOrderNoticeKey } from '../notifications.ts';
 import { envelopeSchema, eventJson, Outbox, verifiedSignature } from './events.ts';
 import { authorizedSchedule, saveScheduledReports } from './reportSchedule.ts';
 
@@ -24,7 +24,8 @@ export function automationRouter(config: AppConfig, sendEmail: SendEmail | undef
     if (!item.processedAt) {
       if (event.eventType === 'review.created') await analyzeReview(event.resourceId, provider);
       if (event.eventType === 'inventory.low_stock') await deliverStockNotice(event.eventId, event.resourceId, sendEmail);
-      await deliverNotice(item.noticeKey, sendEmail);
+      const staffKey = event.eventType === 'order.created' ? staffOrderNoticeKey(event.resourceId) : undefined;
+      await Promise.all([deliverNotice(item.noticeKey, sendEmail), deliverNotice(staffKey, sendEmail)]);
       await Outbox.updateOne({ _id: item._id, processedAt: { $exists: false } }, { $set: { processedAt: new Date() } });
     }
     response.set('Cache-Control', 'no-store').json({ accepted: true, eventId: event.eventId, duplicate: !!item.processedAt });

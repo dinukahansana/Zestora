@@ -89,3 +89,44 @@ test('checkout can simulate a PayHere decline and success without a real charge'
   await expect(page.getByText('Paid', { exact: true })).toBeVisible();
   await expect(page.getByText('Development simulator. No real charge.')).toBeVisible();
 });
+
+test('a guest can recover a lost tracking key on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const email = `recovery-${randomUUID()}@zestora.example`;
+  const oldKey = randomBytes(32).toString('base64url');
+  const placed = await page.request.post('/api/orders', { data: {
+    checkoutKey: randomUUID(), guestKey: oldKey,
+    items: [{ productSlug: 'golden-mango', sizeId: 'regular', addOnIds: [], quantity: 1 }],
+    customer: { name: 'Guest Recovery', email, phone: '+94 71 000 0000' },
+    fulfillment: { type: 'pickup' }, expectedTotal: 690,
+  } });
+  expect(placed.status()).toBe(201);
+  const { order } = await placed.json();
+  await page.goto(`/track?reference=${order.reference}`);
+  const recover = page.getByRole('link', { name: 'Lost your guest tracking key?' });
+  await recover.focus();
+  await expect(recover).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Order reference')).toHaveValue(order.reference);
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Email recovery link' }).click();
+  await expect(page.getByRole('status')).toContainText('a recovery link will be sent');
+  const received = async () => {
+    const response = await page.request.get('/api/__test/inbox', { params: { to: email } });
+    const messages = await response.json() as { subject: string; text: string }[];
+    return messages.find(message => message.subject === 'Recover your order tracking key');
+  };
+  await expect.poll(received).toBeTruthy();
+  const link = (await received())?.text.split('\n').at(-1) ?? '';
+  await page.goto(link);
+  await page.getByRole('button', { name: 'Get new tracking key' }).click();
+  await expect(page.getByRole('status')).toContainText('Your new tracking key is ready');
+  const newKey = await page.getByLabel('Guest tracking key').inputValue();
+  expect(newKey).not.toBe(oldKey);
+  await expect(page).toHaveURL(/\/track\/recover$/);
+  await page.getByRole('main').getByRole('link', { name: 'Track order' }).click();
+  await expect(page.getByLabel('Guest tracking key')).toHaveValue(newKey);
+  await page.getByRole('button', { name: 'Find order' }).click();
+  await expect(page.getByText('Cash on pickup')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
