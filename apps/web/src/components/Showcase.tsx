@@ -36,6 +36,7 @@ export function Showcase({ products, categories, content }: Props) {
   return (
     <section ref={hero} className="showcase" data-flavor={product?.slug}
       onTouchStart={event => {
+        start.current = null;
         if (!product || event.touches.length !== 1 || (event.target as Element).closest('dialog')) return;
         start.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
       }}
@@ -75,7 +76,7 @@ export function Showcase({ products, categories, content }: Props) {
           </div>
         </div>
       </div>
-      {product && <DrinkViewer product={product} />}
+      {product && <DrinkViewer key={product.slug} product={product} />}
       {product && drinks.length > 1 && <div className="scene-controls">
         <div className="scene-arrows">
           <button aria-label={t('flavor.prev')} onClick={() => move(-1)}><ArrowLeft /></button>

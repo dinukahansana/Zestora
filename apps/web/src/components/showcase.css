@@ -28,7 +28,7 @@
 .scene-body {
   width: min(89%, 102rem);
   margin: auto;
-  min-height: clamp(43rem, 100svh, 72vw);
+  min-height: clamp(42rem, 100svh, max(43rem, 75vw));
   display: grid;
   align-items: center;
   padding-block: max(6rem, 8vw) max(6.5rem, 9vw);
@@ -129,35 +129,39 @@ html:has(dialog[open]) { overflow: hidden; }
 .cup-placeholder { position: absolute; inset: 0; object-fit: contain; }
 .spin-actions { position: absolute; bottom: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 1rem; }
 @media (min-width: 801px) and (min-aspect-ratio: 17/10) {
-  .scene-art img:not(.custom-art) { object-fit: contain; object-position: right; mask-image: linear-gradient(90deg,transparent 0%,#000 48%); }
-  .scene-body { min-height: 57vw; }
+  .scene-art img:not(.custom-art) { object-fit: contain; object-position: 90%; mask-image: linear-gradient(90deg, transparent, #000 45%, #000 93%, transparent); }
+  .scene-body { min-height: max(39rem, 100svh); }
 }
 @media (max-width: 1050px) {
   .scene-actions { gap: 1rem; }
   .order-link { padding-inline: 1.05em; }
   .scene-copy { width: 45%; }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1050px) and (orientation: portrait) {
   .scene-body {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     padding: 0 0 6.5rem;
-    min-height: max(100svh, 34rem + 70vw);
+    min-height: 100svh;
+    padding-top: max(18rem, 100svh - 21rem);
     text-align: center;
   }
-  .scene-art { top: 3rem; height: calc(100% - 22rem); mask-image: linear-gradient(transparent,#000 9%,#000 78%,transparent); }
-  .scene-art img { object-position: 93% center; object-fit: cover; }
+  .scene-art { top: 3rem; height: max(17rem, 100svh - 21rem); mask-image: linear-gradient(transparent,#000 9%,#000 78%,transparent); }
+  .scene-art img { object-position: 87% center; object-fit: cover; }
   .scene-art .custom-art { width: 100%; mask-image: none; }
   .scene-copy { width: 100%; text-shadow: 0 2px 14px #00160a77; }
-  .scene-copy h1, .scene-copy h1.long-title { font-size: clamp(2.64rem, 12.8vw, 5.6rem); line-height: 1.02; }
-  .scene-copy h1:lang(si) { font-size: 10vw; }
+  .scene-copy h1, .scene-copy h1.long-title { font-size: clamp(2.4rem, 12.8vw, 5.6rem); line-height: 1.02; }
+  .scene-copy h1:lang(si) { font-size: 9vw; }
+  .scene-copy:lang(si) .scene-actions { gap: .75rem; }
+  .scene-copy:lang(si) .scene-actions a { font-size: clamp(.78rem, 3.5vw, 1rem); }
+  .scene-copy:lang(si) .scene-description { font-size: .95rem; }
   .scene-copy em { display: inline; }
   .eyebrow, .scene-actions { justify-content: center; }
   .eyebrow::after { content: ''; height: 2px; width: 2.7em; background: currentColor; }
   .scene-description { margin: auto; font-size: 1rem; max-width: 22rem; }
   .scene-actions { margin-top: 1rem; text-shadow: none; }
-  .spin-button { top: 4.8rem; height: 40px; }
+  .spin-button { top: 4.8rem; }
 }
 .showcase[data-flavor="berry-bliss"] { --accent: #ff90ad; --shade: #2d0612; }
 .showcase[data-flavor="green-glow"] { --accent: #c8f24d; --shade: #012422; }
@@ -218,7 +222,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .customer-page > .container-wide, .customer-heading h1 { animation: rise .4s ease-out; }
   .customer-page > .container-wide:has(dialog[open]) { animation: none; }
   .product-tile:has(dialog[open]) { translate: none; }
-  .product-photo .spin-button:hover, .spin-button:hover { background: #092c1a; }
+  .spin-button:hover { background: #092c1a; }
   .preview-dialog[open], .drink-dialog[open] { animation: rise .3s both; }
   .customer-page .button:active { scale: .97; }
   .bag-control svg { transition: rotate .25s; }
@@ -239,3 +243,14 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 @keyframes title-reveal { from { clip-path: inset(0 100% -40% 0); } to { clip-path: inset(0 -15% -40% 0); } }
 @media (max-width: 800px) { .fresh-drops { height: 55%; } }
+@media (max-width: 370px) {
+  .scene-actions a { font-size: .82rem; }
+  .scene-actions svg { width: 17px; height: 17px; }
+  .scene-actions { gap: .8rem; }
+  .scene-description { font-size: .94rem; }
+}
+@media (max-width: 1050px) and (orientation: portrait) and (min-width: 580px) {
+  .scene-controls { bottom: 1.3rem; }
+  .scene-body { padding-top: max(23rem, 100svh - 26rem); }
+  .scene-art { height: max(23rem, 100svh - 25rem); }
+}

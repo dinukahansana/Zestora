@@ -12,8 +12,9 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 export function MangoStory({ product }: { product: Product }) {
   const { t } = useTranslation();
   const section = useRef<HTMLElement>(null);
-  const active = useInView(section, { margin: '180px 0px' });
-  const reduced = useReducedMotion();
+  const active = useInView(section, { margin: '0px 0px -60px 0px' });
+  const motionOff = useReducedMotion();
+  const reduced = motionOff || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {

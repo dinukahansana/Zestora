@@ -110,7 +110,8 @@ function ProductDetail({ product }: { product: Product }) {
   const [added, setAdded] = useState<boolean>();
   const add = useCart(state => state.add);
   const size = product.sizes.find(option => option.id === sizeId) ?? product.sizes[0];
-  const addOnPrice = product.addOns.reduce((total, option) => total + (addOns.includes(option.id) ? option.price : 0), 0);
+  const selectedExtras = product.addOns.filter(item => addOns.includes(item.id));
+  const addOnPrice = selectedExtras.reduce((total, option) => total + option.price, 0);
 
   const catalogue = useCatalogue();
   return (
@@ -119,71 +120,71 @@ function ProductDetail({ product }: { product: Product }) {
         <img src={product.image} alt={product.name[language]} width={760} height={760} className="aspect-square w-full object-cover" />
         <DrinkViewer product={product} />
         <div className="extras">
-          {product.addOns.filter(item => addOns.includes(item.id)).map(item => <span key={item.id}>+ {item.name[language]}</span>)}
+          {selectedExtras.map(item => <span key={item.id}>+ {item.name[language]}</span>)}
         </div>
       </div>
-        <div>
-          {catalogue.data?.demo && product.demo !== false && <DemoLabel />}
-          <p className="mt-3 text-sm font-extrabold text-muted">{catalogue.data?.categories.find(item => item.slug === product.category)?.name[language]}</p>
-          <h1 className="display-title mt-1">{product.name[language]}</h1>
-          <p className="mt-3 leading-relaxed text-muted">{product.description[language]}</p>
-          <p className={`mt-4 w-fit rounded-full px-3 py-1 text-sm font-extrabold ${product.available ? 'bg-moss text-ink' : 'bg-blush text-[#853c2d]'}`}>{t(product.available ? 'common.available' : 'common.soldOut')}</p>
-          <h2 className="mt-5 text-sm font-extrabold">{t('product.ingredients')}</h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {product.ingredients.map(item => <li key={item.en} className="rounded-full border border-line bg-paper px-3 py-1 text-sm">{item[language]}</li>)}
-          </ul>
-          <section className="product-options">
-            <h2 className="font-display text-2xl">{t('product.options')}</h2>
-            <fieldset className="mt-4">
-              <legend className="mb-2 text-sm font-extrabold">{t('product.size')}</legend>
-              <div className="size-list">
-                {product.sizes.map(option => (
-                  <label key={option.id}>
-                    <input className="accent-forest" type="radio" name="size" value={option.id} checked={size.id === option.id}
-                      onChange={() => setSizeId(option.id)} />
-                    <CupSoda aria-hidden="true" size={option.id === 'large' ? 32 : 24} />
-                    <strong>{option.name[language]}<small>{formatPrice(option.price, language)}</small></strong>
+      <div>
+        {catalogue.data?.demo && product.demo !== false && <DemoLabel />}
+        <p className="mt-3 text-sm font-extrabold text-muted">{catalogue.data?.categories.find(item => item.slug === product.category)?.name[language]}</p>
+        <h1 className="display-title mt-1">{product.name[language]}</h1>
+        <p className="mt-3 leading-relaxed text-muted">{product.description[language]}</p>
+        <p className={`mt-4 w-fit rounded-full px-3 py-1 text-sm font-extrabold ${product.available ? 'bg-moss text-ink' : 'bg-blush text-[#853c2d]'}`}>{t(product.available ? 'common.available' : 'common.soldOut')}</p>
+        <h2 className="mt-5 text-sm font-extrabold">{t('product.ingredients')}</h2>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {product.ingredients.map(item => <li key={item.en} className="rounded-full border border-line bg-paper px-3 py-1 text-sm">{item[language]}</li>)}
+        </ul>
+        <section className="product-options">
+          <h2 className="font-display text-2xl">{t('product.options')}</h2>
+          <fieldset className="mt-4">
+            <legend className="mb-2 text-sm font-extrabold">{t('product.size')}</legend>
+            <div className="size-list">
+              {product.sizes.map(option => (
+                <label key={option.id}>
+                  <input className="accent-forest" type="radio" name="size" value={option.id} checked={size.id === option.id}
+                    onChange={() => setSizeId(option.id)} />
+                  <CupSoda aria-hidden="true" size={option.id === 'large' ? 32 : 24} />
+                  <strong>{option.name[language]}<small>{formatPrice(option.price, language)}</small></strong>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="mt-4">
+            <label className="flex items-center justify-between gap-2 text-sm font-extrabold">
+              <span id="product-quantity-label">{t('product.quantity')}</span>
+              <select className="field w-24" aria-labelledby="product-quantity-label" value={quantity} onChange={event => setQuantity(Number(event.target.value))}>
+                {Array.from({ length: 10 }, (_, index) => index + 1).map(value => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+          </div>
+          <fieldset className="mt-4">
+            <legend className="text-sm font-extrabold">{t('product.addOns')}</legend>
+            {product.addOns.length ? (
+              <div className="mt-2 grid gap-1.5">
+                {product.addOns.map(option => (
+                  <label key={option.id} className="extra-row">
+                    <input type="checkbox" className="size-4 accent-forest" checked={addOns.includes(option.id)} onChange={event => {
+                      const enabled = event.currentTarget.checked;
+                      setAddOns(previous => enabled ? [...previous, option.id] : previous.filter(id => id !== option.id));
+                    }} />
+                    {option.name[language]} · +{formatPrice(option.price, language)}
                   </label>
                 ))}
               </div>
-            </fieldset>
-            <div className="mt-4">
-              <label className="flex items-center justify-between gap-2 text-sm font-extrabold">
-                <span id="product-quantity-label">{t('product.quantity')}</span>
-                <select className="field w-24" aria-labelledby="product-quantity-label" value={quantity} onChange={event => setQuantity(Number(event.target.value))}>
-                  {Array.from({ length: 10 }, (_, index) => index + 1).map(value => <option key={value} value={value}>{value}</option>)}
-                </select>
-              </label>
-            </div>
-            <fieldset className="mt-4">
-              <legend className="text-sm font-extrabold">{t('product.addOns')}</legend>
-              {product.addOns.length ? (
-                <div className="mt-2 grid gap-1.5">
-                  {product.addOns.map(option => (
-                    <label key={option.id} className="extra-row">
-                      <input type="checkbox" className="size-4 accent-forest" checked={addOns.includes(option.id)} onChange={event => {
-                        const enabled = event.currentTarget.checked;
-                        setAddOns(previous => enabled ? [...previous, option.id] : previous.filter(id => id !== option.id));
-                      }} />
-                      {option.name[language]} · +{formatPrice(option.price, language)}
-                    </label>
-                  ))}
-                </div>
-              ) : <p className="mt-2 text-sm text-muted">{t('product.noAddOns')}</p>}
-            </fieldset>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-1.5 border-t border-line pt-3" aria-live="polite">
-              <span className="font-extrabold">{t('product.total')}</span>
-              <strong className="text-xl">{formatPrice((size.price + addOnPrice) * quantity, language)}</strong>
-            </div>
-            {orderingEnabled && product.available ? <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <button type="button" className="button button-primary" onClick={() => setAdded(add({ productSlug: product.slug, sizeId, addOnIds: addOns, quantity }))}><ShoppingBag size={18} />{t('commerce.add')}</button>
-              {added && <Link to="/cart" className="button button-outline">{t('commerce.cart')}</Link>}
-              {added !== undefined && <p className="w-full text-sm text-muted" role="status">{t(added ? 'commerce.added' : 'commerce.cartLimit')}</p>}
-            </div> : <p className="mt-2 text-sm text-muted">{t('product.preview')}</p>}
-          </section>
-          {orderingEnabled && <Link className="mt-4 inline-block font-bold underline" to={'/recommendations?product=' + product.slug}>{t('ai.findPairing')}</Link>}
-        </div>
+            ) : <p className="mt-2 text-sm text-muted">{t('product.noAddOns')}</p>}
+          </fieldset>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-1.5 border-t border-line pt-3" aria-live="polite">
+            <span className="font-extrabold">{t('product.total')}</span>
+            <strong className="text-xl">{formatPrice((size.price + addOnPrice) * quantity, language)}</strong>
+          </div>
+          {orderingEnabled && product.available ? <div className="mt-4 flex flex-wrap items-center gap-2.5">
+            <button type="button" className="button button-primary" onClick={() => setAdded(add({ productSlug: product.slug, sizeId: size.id, addOnIds: selectedExtras.map(item => item.id), quantity }))}><ShoppingBag size={18} />{t('commerce.add')}</button>
+            {added && <Link to="/cart" className="button button-outline">{t('commerce.cart')}</Link>}
+            {added !== undefined && <p className="w-full text-sm text-muted" role="status">{t(added ? 'commerce.added' : 'commerce.cartLimit')}</p>}
+          </div> : <p className="mt-2 text-sm text-muted">{t('product.preview')}</p>}
+        </section>
+        {orderingEnabled && <Link className="mt-4 inline-block font-bold underline" to={'/recommendations?product=' + product.slug}>{t('ai.findPairing')}</Link>}
       </div>
+    </div>
   );
 }
 
