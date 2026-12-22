@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cream: #faf8f0;
+  --color-cream: #fffbef;
   --color-paper: #fffdf7;
-  --color-ink: #153a29;
-  --color-forest: #173b2a;
+  --color-ink: #092e20;
+  --color-forest: #063524;
   --color-muted: #4d6055;
   --color-line: #dce2d5;
   --color-moss: #deebd7;
-  --color-lime: #d5ec93;
+  --color-lime: #ffdc12;
   --color-sun: #fbc879;
   --color-blush: #f5dfd9;
   --font-sans: 'Manrope Variable', sans-serif;
@@ -16,6 +16,8 @@
 }
 
 @layer base {
+  button:enabled, select { cursor: pointer; }
+
   body {
     @apply bg-cream font-sans text-ink antialiased;
   }
@@ -53,7 +55,7 @@
   }
 
   .button-light {
-    @apply bg-lime text-ink hover:bg-[#e5f5b0];
+    @apply bg-lime text-ink hover:bg-[#ffe764];
   }
 
   .button-outline {

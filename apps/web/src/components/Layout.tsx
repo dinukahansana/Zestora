@@ -1,4 +1,4 @@
-import { Citrus, Globe2, Menu, ShoppingBag, UserRound, X } from 'lucide-react';
+import { Globe2, Menu, ShoppingBag, UserRound, X } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
@@ -29,17 +29,16 @@ function Brand() {
   const settings = useShopPresentation();
   const name = settings.data?.name || t('common.brand');
   return (
-    <Link to="/" className="inline-flex min-w-0 w-fit items-center gap-2.5" aria-label={name}>
-      <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-lime text-ink min-[360px]:size-10">
-        {settings.data?.logo ? <img src={settings.data.logo} alt="" className="size-full object-cover" /> : <Citrus size={23} aria-hidden="true" />}
-      </span>
-      <span className="max-w-32 truncate font-display text-2xl leading-none tracking-tight min-[360px]:text-3xl sm:max-w-60">{name}<span className="text-[#648744]">.</span></span>
+    <Link to="/" className="wordmark" aria-label={name}>
+      {settings.data?.logo ? <img src={settings.data.logo} alt="" /> : <i aria-hidden="true" />}
+      <span>{name}</span>
     </Link>
   );
 }
 
 function Header() {
   const { t, i18n } = useTranslation();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const language = languageOf(i18n.resolvedLanguage);
@@ -53,7 +52,7 @@ function Header() {
         to={path}
         end={path === '/'}
         onClick={() => setOpen(false)}
-        className={({ isActive }) => `rounded-lg px-3 py-2 text-sm font-bold transition-colors ${isActive ? 'bg-moss text-ink' : 'hover:bg-moss/65'}`}
+        className="nav-link"
       >
         {t(name)}
       </NavLink>
@@ -61,32 +60,32 @@ function Header() {
   }
 
   return (
-    <header className="relative z-10 border-b border-line bg-cream" onKeyDown={event => {
+    <header className={pathname === '/' ? 'site-nav over-hero' : 'site-nav'} onKeyDown={event => {
       if (open && event.key === 'Escape') {
         setOpen(false);
         menuButton.current?.focus();
       }
     }}>
-      <div className="container-wide flex min-h-19 items-center justify-between gap-3">
+      <div className="nav-row">
         <Brand />
-        <nav aria-label={t('nav.primary')} className="hidden gap-1 lg:flex">{renderLinks()}</nav>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="flex h-10 items-center rounded-full border border-line px-2.5 sm:px-3">
-            <Globe2 size={15} aria-hidden="true" className="hidden shrink-0 min-[360px]:block" />
+        <nav aria-label={t('nav.primary')} className="hidden gap-7 lg:flex">{renderLinks()}</nav>
+        <div className="nav-actions">
+          <div className="language-picker">
+            <Globe2 size={21} aria-hidden="true" className="hidden shrink-0 min-[360px]:block" />
             <select
               aria-label={t('nav.language')}
               className="ml-1 min-w-0 cursor-pointer bg-transparent p-0.5 text-xs font-extrabold"
               value={language}
               onChange={event => void chooseLanguage(languageOf(event.target.value))}
             >
-              <option value="en" lang="en">English</option>
+              <option value="en" lang="en">EN</option>
               <option value="si" lang="si">සිංහල</option>
             </select>
           </div>
           {orderingEnabled ? <>
-            <Link to="/account" aria-label={t('account.title')} className="hidden size-10 place-items-center rounded-full border border-line sm:grid"><UserRound size={17} aria-hidden="true" /></Link>
-            <Link to="/cart" aria-label={t('commerce.cart')} className="hidden min-h-10 items-center gap-1 rounded-full border border-line px-3 text-xs font-extrabold sm:inline-flex"><ShoppingBag size={17} aria-hidden="true" /><span>{cartCount}</span></Link>
-          </> : <Link className="button button-primary hidden xl:inline-flex" to="/menu">{t('nav.order')}</Link>}
+            <Link to="/account" aria-label={t('account.title')} className="hidden size-11 place-items-center sm:grid"><UserRound size={23} aria-hidden="true" /></Link>
+            <Link to="/cart" aria-label={t('commerce.cart')} className="bag-control"><ShoppingBag size={23} aria-hidden="true" />{cartCount > 0 && <span>{cartCount}</span>}</Link>
+          </> : <Link className="button button-light hidden xl:inline-flex" to="/menu">{t('nav.order')}</Link>}
           <button
             ref={menuButton}
             type="button"
@@ -104,7 +103,7 @@ function Header() {
         id="mobile-navigation"
         aria-label={t('nav.primary')}
         hidden={!open}
-        className="border-t border-line px-5 py-4 lg:hidden"
+        className="mobile-links px-5 py-4 lg:hidden"
       >
         <div className="flex flex-col gap-1">{renderLinks(true)}</div>
       </nav>

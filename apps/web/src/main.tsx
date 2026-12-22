@@ -7,7 +7,9 @@ import '@fontsource/dm-serif-display/400.css';
 import '@fontsource/noto-sans-sinhala/400.css';
 import '@fontsource/noto-sans-sinhala/700.css';
 import './i18n';
+import '@fontsource/dm-serif-display/400-italic.css';
 import './index.css';
+import './brand.css';
 import { App } from './App';
 
 const queryClient = new QueryClient({
