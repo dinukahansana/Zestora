@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function startCheckout(page: Page, size = 'regular', qty = '1') {
   await page.goto('/menu/golden-mango');
-  await page.getByLabel('Size', { exact: true }).selectOption(size);
+  await page.getByRole('radio', { name: new RegExp(size, 'i') }).check();
   await page.getByLabel('Quantity', { exact: true }).selectOption(qty);
   if (size === 'large') await page.getByRole('checkbox', { name: /Chia seeds/ }).check();
   await page.getByRole('button', { name: 'Add to cart' }).click();

@@ -40,7 +40,7 @@ test('product pricing responds to size, add-ons, and quantity', async ({ page })
   await page.goto('/menu/golden-mango');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Golden Mango');
   await expect(page.getByText(/LKR\s*690/, { exact: false }).first()).toBeAttached();
-  await page.getByLabel('Size', { exact: true }).selectOption('large');
+  await page.getByRole('radio', { name: /Large/ }).check();
   await page.getByRole('checkbox', { name: /chia seeds/i }).check();
   await page.getByLabel('Quantity').selectOption('2');
   await expect(page.getByText('Preview total').locator('..')).toContainText(/LKR\s*1,940/);
