@@ -159,3 +159,33 @@ html:has(dialog[open]) { overflow: hidden; }
   .scene-actions { margin-top: 1rem; text-shadow: none; }
   .spin-button { top: 4.8rem; height: 40px; }
 }
+.showcase[data-flavor="berry-bliss"] { --accent: #ff90ad; --shade: #2d0612; }
+.showcase[data-flavor="green-glow"] { --accent: #c8f24d; --shade: #012422; }
+.scene-art { animation: reveal-flavor .65s ease-out; }
+@keyframes reveal-flavor { from { opacity: .25; scale: 1.045; } }
+.scene-controls, .scene-arrows, .flavors { display: flex; align-items: center; gap: clamp(.65rem, 1.3vw, 1.7rem); }
+.scene-controls { position: absolute; inset: auto 3.6% 4%; justify-content: space-between; }
+.scene-controls button {
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  border: 1px solid;
+  width: clamp(45px, 3.65vw, 68px);
+  aspect-ratio: 1;
+  background: #041a1255;
+  transition: background .3s, transform .3s;
+}
+.scene-controls button:hover { background: #ffffff2a; transform: translateY(-3px); }
+.scene-arrows { font-weight: 700; font-size: clamp(.9rem, 1.2vw, 1.4rem); }
+.scene-arrows button + button { margin-right: 1vw; }
+.scene-progress { width: 10vw; background: #fff9; height: 2px; display: flex; align-items: center; }
+.scene-progress i { background: var(--accent); height: 4px; transition: width .4s; }
+.flavors button { width: clamp(58px, 5vw, 94px); overflow: hidden; }
+.flavors button[aria-pressed="true"] { border: 3px solid var(--accent); }
+.flavors img { height: 100%; object-fit: cover; }
+@media (max-width: 800px) {
+  .scene-controls { inset: auto 5% 1.55rem; }
+  .scene-arrows :is(span, .scene-progress) { display: none; }
+  .flavors button { width: clamp(44px, 13vw, 60px); }
+  .scene-controls, .scene-arrows, .flavors { gap: .56rem; }
+}

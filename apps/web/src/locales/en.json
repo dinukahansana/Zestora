@@ -1,4 +1,8 @@
 {
+  "flavor": {
+    "prev": "Previous drink",
+    "next": "Next drink"
+  },
   "story": {
     "title": "Golden Mango",
     "fruit": "It starts with a mango.",

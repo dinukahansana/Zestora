@@ -104,3 +104,18 @@ test('configured contact links and translated form validation are visible', asyn
   await page.getByLabel('Language').selectOption('si');
   await expect(page.getByText('වලංගු විද්‍යුත් තැපැල් ලිපිනයක් ඇතුළත් කරන්න.')).toBeVisible();
 });
+
+test('featured drinks update the order link, wrap around and open a dismissible viewer', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.locator('.showcase');
+  await hero.getByRole('button', { name: 'Next drink' }).click();
+  await expect(hero.getByRole('heading')).toHaveText('Berry Bliss');
+  await expect(hero.getByRole('link', { name: 'Order now' })).toHaveAttribute('href', '/menu/berry-bliss');
+  await hero.getByRole('button', { name: 'Green Glow', exact: true }).click();
+  await hero.getByRole('button', { name: /in 3D/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await hero.getByRole('button', { name: 'Next drink' }).click();
+  await expect(hero.getByRole('heading')).toHaveText('Golden Mango');
+});
