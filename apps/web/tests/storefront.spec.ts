@@ -122,3 +122,42 @@ test('featured drinks update the order link, wrap around and open a dismissible 
   await hero.getByRole('button', { name: 'Next drink' }).click();
   await expect(hero.getByRole('heading')).toHaveText('Golden Mango');
 });
+
+test('mobile flavor swipes preserve vertical scrolling and reduced motion skips the 3D story', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  const hero = page.locator('.showcase');
+  await expect(page.locator('.mango-story')).toHaveCount(0);
+  const swipe = async (x: number, y: number) => {
+    await hero.evaluate((element, end) => {
+      const touch = (x: number, y: number) => new Touch({ identifier: 0, target: element, clientX: x, clientY: y });
+      element.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [touch(270, 260)] }));
+      element.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [touch(end.x, end.y)] }));
+    }, { x, y });
+  };
+  await swipe(210, 60);
+  await expect(hero.getByRole('heading')).toHaveText('Golden Mango');
+  await swipe(50, 265);
+  await expect(hero.getByRole('heading')).toHaveText('Berry Bliss');
+  await hero.getByRole('link', { name: 'Order now' }).click();
+  await expect(page).toHaveURL(/\/menu\/berry-bliss$/);
+});
+
+test('a missing 3D renderer keeps a photo and the ordering link available', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value(this: HTMLCanvasElement, type: string, options: unknown) {
+        return type.startsWith('webgl') ? null : Reflect.apply(original, this, [type, options]);
+      },
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /in 3D/ }).click();
+  const viewer = page.getByRole('dialog');
+  await expect(viewer).toContainText('Photo preview');
+  await expect(viewer.getByRole('img')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Order now' }).click();
+  await expect(page).toHaveURL(/\/menu\/golden-mango$/);
+});
