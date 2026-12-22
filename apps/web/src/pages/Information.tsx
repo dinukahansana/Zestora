@@ -17,7 +17,7 @@ export function AboutPage() {
   return (
     <>
       <PageHeading title={content?.text.aboutTitle[language] || t('about.title')}><p className="whitespace-pre-line">{content?.text.aboutIntro[language] || t('about.intro')}</p></PageHeading>
-      <div className="container-wide section-space grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
+      <div className="our-story container-wide section-space grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
         <img className="aspect-[5/4] w-full rounded-2xl object-cover" src={content?.aboutImage || '/images/counter.webp'} alt={content?.aboutAlt[language] || t('about.counterAlt')} />
         <div>
           <h2 className="display-title">{content?.text.aboutStory[language] || t('about.story')}</h2>
@@ -54,7 +54,7 @@ export function GalleryPage() {
   return (
     <>
       <PageHeading title={content?.text.galleryTitle[language] || t('gallery.title')}><p className="whitespace-pre-line">{content?.text.galleryIntro[language] || t('gallery.intro')}</p></PageHeading>
-      <div className="container-wide section-space grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="gallery-grid container-wide section-space grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {!hasGallery && !catalogue.data && <CatalogueMessage query={catalogue} />}
         {photos.map((item, index) => (
           <button className="group relative overflow-hidden rounded-2xl bg-moss text-left" key={`${item.src}-${index}`} type="button" aria-label={t('gallery.open', { name: item.alt })} onClick={() => setPhoto(item)}>
@@ -81,7 +81,7 @@ export function FaqPage() {
   return (
     <>
       <PageHeading title={t('faq.title')}><p>{t('faq.intro')}</p></PageHeading>
-      <div className="container-wide section-space">
+      <div className="reading-column container-wide section-space">
         <div className="max-w-3xl space-y-3">
           {['one', 'two', 'three', 'four'].map(item => (
             <details className="group rounded-xl border border-line bg-paper p-4 sm:p-5" key={item}>
@@ -117,7 +117,7 @@ export function PolicyPage({ policy }: { policy: PolicyKind }) {
         {publishedDate && <p>{t('policy.publishedOn', { date: publishedDate })}</p>}
         {preview && <p className="font-bold">{t('policy.demo')}</p>}
       </PageHeading>
-      <div className="container-wide section-space">
+      <div className="reading-column container-wide section-space">
         {orderingEnabled && query.isPending && <p role="status">{t('common.loading')}</p>}
         <RequestError error={query.error} />
         {item && <p className="max-w-2xl whitespace-pre-wrap break-words leading-relaxed" lang={language}>{item.content[language]}</p>}
@@ -135,7 +135,7 @@ export function NotFoundPage() {
   return (
     <>
       <PageHeading title={t('notFound.title')}><p>{t('notFound.text')}</p></PageHeading>
-      <div className="container-wide py-8"><Link className="button button-primary" to="/">{t('common.backHome')}</Link></div>
+      <div className="page-error container-wide py-8"><Link className="button button-primary" to="/">{t('common.backHome')}</Link></div>
     </>
   );
 }

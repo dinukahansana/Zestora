@@ -10,6 +10,7 @@ import './i18n';
 import '@fontsource/dm-serif-display/400-italic.css';
 import './index.css';
 import './brand.css';
+import './customer.css';
 import { App } from './App';
 
 const queryClient = new QueryClient({

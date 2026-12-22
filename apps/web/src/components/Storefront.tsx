@@ -23,10 +23,10 @@ export function DemoLabel({ withDescription = false }: { withDescription?: boole
 
 export function PageHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="border-b border-line bg-moss/50">
+    <div className="customer-heading">
       <div className="container-wide py-11 sm:py-15">
         <h1 className="display-title">{title}</h1>
-        {children && <div className="mt-3 max-w-2xl text-muted">{children}</div>}
+        {children && <div className="heading-intro mt-3">{children}</div>}
       </div>
     </div>
   );

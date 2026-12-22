@@ -79,7 +79,7 @@ export default function ContactPage() {
     <>
       <PageHeading title={t('contact.title')}><p>{t('contact.intro')}</p></PageHeading>
       <div className="container-wide section-space grid items-start gap-5 md:grid-cols-[.8fr_1.2fr]">
-        <section className="rounded-2xl border border-line bg-moss/45 p-5 sm:p-7">
+        <section className="contact-details rounded-2xl border border-line bg-moss/45 p-5 sm:p-7">
           <h2 className="font-display text-3xl">{t('contact.details')}</h2>
           {!hasDetails && <p className="mt-3 text-muted">{t('contact.pending')}</p>}
           {hasDetails && (

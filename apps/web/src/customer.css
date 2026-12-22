@@ -1,0 +1,81 @@
+.customer-heading {
+  color: #fff8e2;
+  background: #042d1d;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.customer-heading::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 62%;
+  z-index: -1;
+  background: url('/images/golden-mango-small.webp') 70% 45% / cover;
+  mask-image: linear-gradient(90deg, transparent, #000 63%);
+}
+.customer-heading h1 {
+  max-width: 73%;
+  font-size: clamp(2.65rem,5.4vw,6.6rem);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 20px #05180740;
+}
+.customer-heading :lang(si) h1 { font-size: clamp(2rem,4.3vw,5rem); line-height: 1.4; }
+.customer-heading .heading-intro { max-width: min(55%, 34rem); line-height: 1.75; }
+.customer-heading a:focus-visible { outline-color: white; }
+.customer-heading:has(+ .gallery-grid)::before,
+.customer-heading:has(+ div .signin-panel)::before { background-image: url('/images/berry-bliss-small.webp'); }
+.customer-heading .button:hover { color: var(--color-ink); background: #fff6db; }
+.customer-heading:has(.confirmation-mark)::before,
+.customer-heading:has(+ div .contact-details)::before,
+.customer-heading:has(+ .assistant-panel)::before { background-image: url('/images/green-glow-small.webp'); }
+.customer-page :is(form,section,details).bg-paper {
+  border-radius: 1.6rem;
+  box-shadow: 0 .8rem 3rem #0a35200a;
+}
+.customer-page .field { min-width: 0; }
+.customer-page input[type=checkbox] { accent-color: var(--color-forest); }
+.customer-page details summary { cursor: pointer; }
+.customer-page details[open] { border-color: #94ad67; }
+.customer-page details[open] > p { animation: rise .25s; }
+.customer-page summary svg { transition: rotate .24s; }
+.customer-page [role=alert] { overflow-wrap: anywhere; }
+.customer-page .container-wide > form.max-w-md { margin: auto; }
+.customer-page .signin-panel {
+  max-width: 62rem;
+  margin: 1rem auto;
+  border-radius: 2rem;
+  background: var(--color-paper);
+  box-shadow: 0 12px 42px #15351b13;
+  overflow: hidden;
+}
+.signin-panel form { max-width: none; border: none; }
+.profile-sections > section { scroll-margin-top: 2rem; }
+.profile-sections li { background: var(--color-cream); }
+.profile-sections li .button { background: var(--color-forest); color: white; }
+.customer-page .assistant-panel form {
+  border-top: .32rem solid #acc631;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+.assistant-panel textarea { font-size: 1.08rem; }
+.assistant-panel section { border-radius: 1.75rem; animation: rise .4s; }
+.contact-details { background: #e9efcf; border-radius: 1.8rem; }
+.contact-details dl > div { padding-block: .8rem; border-top: 1px solid #0a331d24; }
+.gallery-grid button img { height: 100%; }
+.gallery-grid button { border-radius: 1.5rem; }
+.reading-column { max-width: 54rem; font-size: 1.08rem; }
+.reading-column p { max-width: none; }
+.our-story img { border-radius: 50% 50% 2rem 2rem; }
+.our-story li::marker { color: #718900; }
+.customer-page .page-error { margin: 2rem auto; text-align: center; }
+@media (min-width: 768px) {
+  .signin-panel { display: grid; grid-template-columns: 1fr 1fr; }
+  .signin-panel::before { content: ''; background: url('/images/berry-bliss-small.webp') 92% center / cover; }
+  .gallery-grid button:first-child { grid-row: span 2; grid-column: span 2; }
+}
+@media (max-width: 760px) {
+  .customer-heading::before { width: 100%; opacity: .44; mask-image: linear-gradient(90deg, transparent, #0008 70%, #000); }
+  .customer-heading h1, .customer-heading .heading-intro { max-width: 100%; }
+  .customer-heading .container-wide { padding-block: 2rem; }
+}

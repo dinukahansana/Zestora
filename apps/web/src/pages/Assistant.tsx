@@ -1,3 +1,4 @@
+import { useCatalogue } from '../content/useCatalogue';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
@@ -20,6 +21,7 @@ export function AssistantPage({ recommend = false }: { recommend?: boolean }) {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.resolvedLanguage);
   const [params] = useSearchParams();
+  const images = new Map(useCatalogue().data?.products.map(drink => [drink.slug, drink.image]));
   const product = params.get('product');
   const basedOn = product && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(product) && product.length <= 80 ? product : undefined;
   const [answer, setAnswer] = useState<Result>();
@@ -47,7 +49,7 @@ export function AssistantPage({ recommend = false }: { recommend?: boolean }) {
     <PageHeading title={t(recommend ? 'ai.recommendations' : 'ai.assistant')}>
       <p>{t(recommend ? 'ai.recommendationsIntro' : 'ai.assistantIntro')}</p>
     </PageHeading>
-    <div className="container-wide grid max-w-4xl gap-4 py-8">
+    <div className="assistant-panel container-wide grid max-w-4xl gap-4 py-8">
       <form className="grid gap-4 rounded-2xl border border-line bg-paper p-5 sm:p-7" onSubmit={event => void submit(event)}>
         <label className="grid gap-1 text-sm font-bold">{t(recommend ? 'ai.preference' : 'ai.question')}
           <textarea className="field" name="question" minLength={2} maxLength={500} rows={3} required />
@@ -69,7 +71,10 @@ export function AssistantPage({ recommend = false }: { recommend?: boolean }) {
         <p className="mt-2 break-words font-extrabold">{shownQuestion}</p>
         {answer.answer && <p className="mt-2 text-muted">{answer.answer}</p>}
         <ul className="mt-4 grid gap-2">{answer.products.map(item => (
-          <li key={item.slug} className="rounded-xl border border-line bg-paper p-3 text-sm">
+          <li key={item.slug} className="flow-root rounded-xl border border-line bg-paper p-3 text-sm">
+            {images.get(item.slug) && (
+              <img alt="" className="float-left mr-4 mb-2 size-20 rounded-2xl object-cover" src={images.get(item.slug)} />
+            )}
             <Link className="text-base font-extrabold underline" to={`/menu/${item.slug}`}>{item.name}</Link>
             <p>{formatPrice(item.startingPrice, language)} · {t(item.available ? 'common.available' : 'common.soldOut')}</p>
             {!!item.ingredients.length && <p className="text-muted">{t('product.ingredients')}: {item.ingredients.join(', ')}</p>}

@@ -98,7 +98,7 @@ function Profile({ account }: { account: Account }) {
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="profile-sections grid gap-5">
       <RequestError error={error} />
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <section className="grid gap-4 rounded-2xl border border-line bg-paper p-5 sm:p-7">
@@ -146,7 +146,8 @@ function Profile({ account }: { account: Account }) {
         {history.data?.orders.length === 0 && <p>{t('account.noOrders')}</p>}
         <ul className="grid gap-3">{history.data?.orders.map(order => (
           <li key={order.reference} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3">
-            <span><Link className="font-extrabold underline" to={`/track?reference=${order.reference}`}>{order.reference}</Link><span className="mt-1 block text-sm text-muted">{t(`orderStatus.${order.orderStatus}`)} · {formatPrice(order.totals.total, language)}</span></span>
+            <span><span className="block text-sm font-bold">{order.items.map(item => item.quantity + ' × ' + item.name[language]).join(', ')}</span>
+              <Link className="font-extrabold underline" to={`/track?reference=${order.reference}`}>{order.reference}</Link><span className="mt-1 block text-sm text-muted">{t(`orderStatus.${order.orderStatus}`)} · {formatPrice(order.totals.total, language)}</span></span>
             <button type="button" className="button button-outline" onClick={() => {
               order.items.forEach(item => addItem({ productSlug: item.productSlug, sizeId: item.size.id, addOnIds: item.addOns.map(option => option.id), quantity: item.quantity }));
               void go('/cart');
@@ -166,7 +167,7 @@ export function AccountPage() {
       <PageHeading title={t('account.title')} />
       <div className="container-wide py-8">
         {account.isPending ? <p role="status">{t('common.loading')}</p> : account.isError ? <RequestError error={account.error} />
-          : account.data ? <Profile key={account.data.id} account={account.data} /> : <SignInForm />}
+          : account.data ? <Profile key={account.data.id} account={account.data} /> : <div className="signin-panel"><SignInForm /></div>}
       </div>
     </>
   );
