@@ -1,3 +1,4 @@
+import { JuiceLoader } from '../components/JuiceLoader';
 import { ArrowDownRight, ArrowRight, Check, Leaf, Sparkles } from 'lucide-react';
 import { LazyMotion, m, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +27,8 @@ export function HomePage() {
   const storyAlt = content?.aboutAlt[language] || t('about.counterAlt');
   const photos = content?.gallery.length ? content.gallery.slice(0, 3).map(photo => ({ image: photo.image, alt: photo.alt[language] }))
     : [{ image: storyImage, alt: storyAlt }, ...products.slice(1, 3).map(product => ({ image: product.image, alt: product.name[language] }))];
+
+  if (catalogue.isPending) return <JuiceLoader />;
 
   return (
     <>

@@ -1,3 +1,4 @@
+import { JuiceLoader } from './JuiceLoader';
 import { Globe2, Menu, ShoppingBag, UserRound, X } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -172,7 +173,7 @@ export function Layout() {
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded-lg focus:bg-paper focus:p-3">{t('nav.skip')}</a>
       <Header />
       <main id="main-content" ref={main} tabIndex={-1} className="min-h-[55vh] focus:outline-none">
-        <Suspense fallback={<p className="container-wide py-10 text-muted" role="status">{t('common.loading')}</p>}><Outlet /></Suspense>
+        <Suspense fallback={<JuiceLoader />}><Outlet /></Suspense>
       </main>
       <Footer />
     </>
