@@ -55,15 +55,20 @@ export function CataloguePage() {
         {!catalogue.data && <CatalogueMessage query={catalogue} />}
         {catalogue.data && <>
           {catalogue.data.demo && <DemoLabel withDescription />}
-          <div className="mt-6 grid gap-3 rounded-2xl border border-line bg-paper p-4 sm:grid-cols-[1.5fr_1fr_1fr]">
-            <label className="grid gap-1.5 text-sm font-extrabold">
+          <div className="category-tabs" role="group" aria-label={t('menu.category')}>
+            <button aria-pressed={!availableCategory(category)} onClick={() => updateFilter('category', '')}>{t('menu.all')}</button>
+            {categories.map(item => <button key={item.slug} aria-pressed={category === item.slug}
+              onClick={() => updateFilter('category', item.slug)}>{item.name[language]}</button>)}
+          </div>
+          <div className="mt-5 grid gap-3 grid-cols-2 sm:grid-cols-[1fr_15rem]">
+            <label className="col-span-2 grid gap-1.5 text-sm font-extrabold sm:col-span-1">
               {t('menu.search')}
               <span className="relative">
                 <Search size={17} aria-hidden="true" className="absolute top-3 left-3.5 text-muted" />
                 <input className="field pl-10" type="search" value={query} maxLength={100} placeholder={t('menu.placeholder')} onChange={event => updateFilter('q', event.target.value, true)} />
               </span>
             </label>
-            <label className="grid gap-1.5 text-sm font-extrabold">
+            <label className="grid gap-1.5 text-sm font-extrabold sm:hidden">
               {t('menu.category')}
               <select className="field" value={availableCategory(category) ? category : ''} onChange={event => updateFilter('category', event.target.value)}>
                 <option value="">{t('menu.all')}</option>

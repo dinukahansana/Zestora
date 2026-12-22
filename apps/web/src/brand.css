@@ -134,3 +134,43 @@
 @keyframes pour { from { transform: scaleX(.12); } }
 @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
 @keyframes bob { to { transform: translateY(-6px) rotate(-9deg); } }
+.product-tile, .preview-dialog {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.65rem;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: 0 7px 28px #1437180b;
+  border: 1px solid #14371818;
+  transition: box-shadow .35s, translate .35s;
+  animation: rise .42s both;
+}
+.product-tile:hover { translate: 0 -4px; box-shadow: 0 16px 42px #14371820; }
+.product-tile h3 { font-size: clamp(1.5rem, 2.4vw, 2.2rem); }
+.product-tile > a:focus-visible { outline-offset: -4px; }
+.preview-trigger, .tile-label {
+  position: absolute;
+  top: 1rem;
+  color: var(--color-ink);
+  background: #fffbefdb;
+  backdrop-filter: blur(10px);
+  border-radius: 3rem;
+  display: grid;
+  place-items: center;
+}
+.preview-trigger { right: 1rem; width: 44px; height: 44px; }
+.preview-trigger:hover { background: var(--color-lime); }
+.tile-label { left: 1rem; padding: .5rem 1rem; font-weight: 800; font-size: .8rem; }
+.preview-dialog { position: fixed; margin: auto; width: min(92vw,30rem); overflow: auto; }
+.category-tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1.4rem; }
+.category-tabs button {
+  border: 1px solid var(--color-line);
+  border-radius: 2rem;
+  padding: .8rem 1.1rem;
+  font-size: .92rem;
+  font-weight: 800;
+  transition: background-color .2s;
+}
+.category-tabs button:hover { background: var(--color-moss); }
+.category-tabs [aria-pressed="true"] { background: var(--color-forest); color: white; }
+@media (max-width: 639px) { .category-tabs { display: none; } }

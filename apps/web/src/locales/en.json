@@ -1,4 +1,8 @@
 {
+  "preview": {
+    "view": "Quick view {{name}}",
+    "details": "View details"
+  },
   "flavor": {
     "prev": "Previous drink",
     "next": "Next drink"

@@ -18,6 +18,9 @@ test('desktop home presents the catalogue with working imagery and links', async
 test('catalogue filters, sorts, and restores its state from the URL', async ({ page }) => {
   await page.goto('/menu');
   await expect(page.getByRole('article')).toHaveCount(6);
+  await page.getByRole('button', { name: 'Quick view Golden Mango' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Lime');
+  await page.keyboard.press('Escape');
   await page.getByLabel('Sort by').selectOption('high');
   await expect(page.getByRole('article').first()).toContainText('Island Fruit Bowl');
   await page.getByRole('searchbox').fill('lime');
@@ -29,7 +32,7 @@ test('catalogue filters, sorts, and restores its state from the URL', async ({ p
   await expect(page.getByText('No products match your search.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page.getByRole('article')).toHaveCount(6);
-  await page.getByLabel('Category').selectOption('seasonal');
+  await page.getByRole('button', { name: 'Seasonal Specials' }).click();
   await expect(page.getByText('Sold out')).toBeVisible();
 });
 
