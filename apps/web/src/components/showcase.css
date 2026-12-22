@@ -189,3 +189,53 @@ html:has(dialog[open]) { overflow: hidden; }
   .flavors button { width: clamp(44px, 13vw, 60px); }
   .scene-controls, .scene-arrows, .flavors { gap: .56rem; }
 }
+.fresh-drops {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  translate: var(--sway-x, 0) var(--sway-y, 0);
+  transition: translate .35s ease-out;
+}
+.fresh-drops i {
+  position: absolute;
+  width: clamp(6px,.78vw,14px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 68% 25%, #fff 4%, transparent 24%), radial-gradient(circle at 60% 35%, transparent 27%, var(--accent) 90%);
+  border: 1px solid #fff8cd77;
+  box-shadow: inset 2px -2px 3px #fff5;
+  animation: bob 2.4s ease-in-out infinite alternate;
+}
+.fresh-drops i:nth-child(1) { top: 32%; left: 44%; }
+.fresh-drops i:nth-child(2) { top: 46%; left: 47%; scale: .62; animation-delay: -1.3s; }
+.fresh-drops i:nth-child(3) { top: 60%; left: 91%; scale: .76; animation-delay: -1s; }
+.fresh-drops i:nth-child(4) { top: 33%; left: 83%; animation-delay: -.5s; }
+.fresh-drops i:nth-child(5) { top: 20%; left: 86%; scale: .5; animation-delay: -2s; }
+@media (prefers-reduced-motion: no-preference) {
+  .scene-copy h1 em { animation: title-reveal .65s ease-out; }
+  .scene-description, .scene-actions { animation: rise .52s .09s both; }
+  .scene-actions { animation-delay: .15s; }
+  .customer-page > .container-wide, .customer-heading h1 { animation: rise .4s ease-out; }
+  .customer-page > .container-wide:has(dialog[open]) { animation: none; }
+  .product-tile:has(dialog[open]) { translate: none; }
+  .product-photo .spin-button:hover, .spin-button:hover { background: #092c1a; }
+  .preview-dialog[open], .drink-dialog[open] { animation: rise .3s both; }
+  .customer-page .button:active { scale: .97; }
+  .bag-control svg { transition: rotate .25s; }
+  .bag-control:hover svg { rotate: -10deg; }
+}
+@media (min-width: 900px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion: no-preference) {
+  .showcase .scene-art img {
+    scale: 1.024;
+    translate: calc(var(--sway-x, 0px) * -.75) calc(var(--sway-y, 0px) * -.75);
+    transition: translate .6s ease-out;
+  }
+  .order-link {
+    translate: var(--pull-x, 0) var(--pull-y, 0);
+    transition: translate .22s ease-out, box-shadow .25s;
+  }
+  .spin-button, .preview-trigger { cursor: zoom-in; }
+  .showcase:hover { cursor: url('/images/zestora-pointer.png') 10 10, auto; }
+}
+@keyframes title-reveal { from { clip-path: inset(0 100% -40% 0); } to { clip-path: inset(0 -15% -40% 0); } }
+@media (max-width: 800px) { .fresh-drops { height: 55%; } }

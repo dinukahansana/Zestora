@@ -1,3 +1,4 @@
+import { useSceneMotion } from './useSceneMotion';
 import { useState, useRef } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +18,7 @@ interface Props {
 export function Showcase({ products, categories, content }: Props) {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.resolvedLanguage);
+  const hero = useSceneMotion();
   const [selected, select] = useState('golden-mango');
   const start = useRef<{ x: number; y: number } | null>(null);
   const drinks = ['golden-mango', 'berry-bliss', 'green-glow'].flatMap(slug =>
@@ -32,7 +34,7 @@ export function Showcase({ products, categories, content }: Props) {
   const image = product ? '/images/' + product.slug : '';
   const category = categories.find(item => item.slug === product?.category);
   return (
-    <section className="showcase" data-flavor={product?.slug}
+    <section ref={hero} className="showcase" data-flavor={product?.slug}
       onTouchStart={event => {
         if (!product || event.touches.length !== 1 || (event.target as Element).closest('dialog')) return;
         start.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
@@ -52,6 +54,9 @@ export function Showcase({ products, categories, content }: Props) {
         </picture> : <img className="custom-art" src={content?.heroImage || '/images/hero.webp'}
           alt={content?.heroAlt[language] || t('home.heroAlt')} fetchPriority="high" />}
       </div>
+      {product && <div className="fresh-drops" aria-hidden="true">
+        <i /><i /><i /><i /><i />
+      </div>}
       <div className="scene-body" aria-live="polite">
         <div className="scene-copy" key={image}>
           {category && <p className="eyebrow">{category.name[language]}</p>}

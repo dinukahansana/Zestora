@@ -205,7 +205,7 @@ export function Layout() {
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded-lg focus:bg-paper focus:p-3">{t('nav.skip')}</a>
       <Header />
       <main id="main-content" ref={main} tabIndex={-1} className={`min-h-[55vh] focus:outline-none ${pathname.startsWith('/admin') ? '' : 'customer-page'}`}>
-        <Suspense fallback={<JuiceLoader />}><Outlet /></Suspense>
+        <Suspense key={pathname} fallback={<JuiceLoader />}><Outlet /></Suspense>
       </main>
       <Footer />
     </>
