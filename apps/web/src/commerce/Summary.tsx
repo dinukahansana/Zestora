@@ -31,7 +31,19 @@ export function TotalsTable({ totals }: { totals: Totals }) {
   );
 }
 
-export function OrderDetails({ order }: { order: Order }) {
+function OrderTimeline({ order }: { order: Order }) {
+  const { t } = useTranslation();
+  const handover = order.fulfillment.type === 'delivery' ? 'out_for_delivery' : 'ready_for_pickup';
+  const steps = ['pending', 'confirmed', 'preparing', handover, 'completed'];
+  const current = steps.indexOf(order.orderStatus);
+  if (current < 0) return <p className="my-4 font-bold">{t('commerce.orderStatus')} · {t('orderStatus.' + order.orderStatus)}</p>;
+  return <ol className="order-timeline" aria-label={t('commerce.orderStatus')}>
+    {steps.map((step, index) => <li key={step} aria-current={index === current ? 'step' : undefined}
+      className={index <= current ? 'reached' : ''}>{t('orderStatus.' + step)}</li>)}
+  </ol>;
+}
+
+export function OrderDetails({ order, timeline = false }: { order: Order; timeline?: boolean }) {
   const { t, i18n } = useTranslation();
   const lang = languageOf(i18n.resolvedLanguage);
   return (
@@ -39,8 +51,9 @@ export function OrderDetails({ order }: { order: Order }) {
       <p className="text-sm font-bold">{t('commerce.reference')}</p>
       <p className="break-words text-xl font-extrabold">{order.reference}</p>
       {order.paymentEnvironment && order.paymentEnvironment !== 'live' && <p className="mt-2 text-sm font-bold text-muted">{t(`payment.${order.paymentEnvironment}`)}</p>}
+      {timeline && <OrderTimeline order={order} />}
       <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-        <div><dt className="font-extrabold">{t('commerce.orderStatus')}</dt><dd>{t(`orderStatus.${order.orderStatus}`)}</dd></div>
+        {!timeline && <div><dt className="font-extrabold">{t('commerce.orderStatus')}</dt><dd>{t(`orderStatus.${order.orderStatus}`)}</dd></div>}
         <div><dt className="font-extrabold">{t('commerce.paymentStatus')}</dt><dd>{t(`paymentStatus.${order.paymentStatus}`)}</dd></div>
         <div><dt className="font-extrabold">{t('commerce.fulfillment')}</dt><dd>{t(`commerce.${order.fulfillment.type}`)}</dd></div>
         <div><dt className="font-extrabold">{t('commerce.method')}</dt><dd>{t(`paymentMethod.${order.paymentMethod}`)}</dd></div>

@@ -7,7 +7,10 @@ async function startCheckout(page: Page, size = 'regular', qty = '1') {
   await page.getByLabel('Quantity', { exact: true }).selectOption(qty);
   if (size === 'large') await page.getByRole('checkbox', { name: /Chia seeds/ }).check();
   await page.getByRole('button', { name: 'Add to cart' }).click();
-  await page.getByRole('main').getByRole('link', { name: 'Cart' }).click();
+  await page.getByRole('button', { name: 'Cart', exact: true }).click();
+  const drawer = page.getByRole('dialog', { name: 'Cart' });
+  await expect(drawer.getByLabel('Quantity: Golden Mango')).toHaveValue(qty);
+  await drawer.getByRole('link', { name: 'Cart' }).click();
   await expect(page.getByRole('heading', { name: 'Cart', level: 1 })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Quantity: Golden Mango')).toHaveValue(qty);
@@ -21,7 +24,7 @@ test('guest can place a delivery order and track it with the separate key', asyn
   await page.getByLabel('Your name').fill('Guest Example');
   await page.getByLabel('Email', { exact: true }).fill('guest-order@zestora.example');
   await page.getByLabel('Phone').fill('+94 71 000 0000');
-  await page.getByLabel(/Fulfilment/).selectOption('delivery');
+  await page.getByRole('radio', { name: 'Delivery' }).check();
   await page.getByLabel(/Delivery zone/).selectOption('colombo');
   await page.getByLabel('Street address').fill('Example home, Colombo');
   await page.getByLabel(/Coupon code/).fill('fresh10');

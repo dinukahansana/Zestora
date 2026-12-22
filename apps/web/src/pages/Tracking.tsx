@@ -1,3 +1,4 @@
+import { CircleCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useSearchParams } from 'react-router';
@@ -15,9 +16,11 @@ export function ConfirmationPage() {
   const order = state?.order && updated?.reference === state.order.reference ? { ...state.order, paymentStatus: updated.status } : state?.order;
   return (
     <>
-      <PageHeading title={t('commerce.confirmation')} />
+      <PageHeading title={t('commerce.confirmation')}>
+        {order && <CircleCheck className="confirmation-mark" size={48} aria-hidden="true" />}
+      </PageHeading>
       <div className="container-wide grid max-w-3xl gap-4 py-8">
-        {order && <><OrderDetails order={order} /><PaymentAction order={order} guestKey={state?.guestKey} onStatus={status => setUpdated({ reference: order.reference, status })} /></>}
+        {order && <><OrderDetails order={order} timeline /><PaymentAction order={order} guestKey={state?.guestKey} onStatus={status => setUpdated({ reference: order.reference, status })} /></>}
         {state?.guestKey && <div className="rounded-xl bg-moss p-4">
           <label className="grid gap-2 text-sm font-extrabold">{t('commerce.trackingKey')}
             <input className="field font-mono" readOnly value={state.guestKey} onFocus={event => event.currentTarget.select()} />
@@ -75,7 +78,7 @@ export function TrackingPage() {
           <Link className="w-fit text-sm font-bold underline" to={reference ? `/track/recover?reference=${encodeURIComponent(reference)}` : '/track/recover'}>{t('recovery.lostKey')}</Link>
         </form>
         <RequestError error={error} />
-        {order && <><OrderDetails order={order} /><PaymentAction order={order} guestKey={trackingKey || undefined} onStatus={status => setOrder({ ...order, paymentStatus: status })} />{account.data && !trackingKey && order.orderStatus === 'completed' && <ReviewForm key={order.reference} order={order} />}</>}
+        {order && <><OrderDetails order={order} timeline /><PaymentAction order={order} guestKey={trackingKey || undefined} onStatus={status => setOrder({ ...order, paymentStatus: status })} />{account.data && !trackingKey && order.orderStatus === 'completed' && <ReviewForm key={order.reference} order={order} />}</>}
       </div>
     </>
   );

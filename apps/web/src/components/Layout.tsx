@@ -1,6 +1,6 @@
 import { JuiceLoader } from './JuiceLoader';
 import { Globe2, Menu, ShoppingBag, UserRound, X } from 'lucide-react';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { orderingEnabled } from '../commerce/api';
@@ -8,6 +8,38 @@ import { useCart } from '../commerce/cart';
 import { useShopContact, useShopPresentation } from '../content/shopSettings';
 import { useCatalogue } from '../content/useCatalogue';
 import { chooseLanguage, languageOf, applyShopDefaultLanguage } from '../i18n';
+
+const CartContents = lazy(() => import('../pages/CartCheckout').then(module => ({ default: module.CartContents })));
+
+function CartButton({ count }: { count: number }) {
+  const { t } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [visible, setVisible] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => { dialog.current?.close(); }, [pathname]);
+  return <>
+    <button className="bag-control" aria-label={t('commerce.cart')} aria-haspopup="dialog" onClick={() => {
+      setVisible(true);
+      dialog.current?.showModal();
+    }}>
+      <ShoppingBag size={23} aria-hidden="true" />
+      {count > 0 && <span key={count}>{count}</span>}
+    </button>
+    <dialog className="bag-drawer" ref={dialog} aria-label={t('commerce.cart')} onClose={() => setVisible(false)}
+      onClick={event => {
+        if (event.target === event.currentTarget || (event.target as Element).closest('a')) event.currentTarget.close();
+      }}>
+      <div className="min-h-full p-5 sm:p-7">
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="font-display text-4xl">{t('commerce.cart')}</h2>
+          <button className="grid size-11 place-items-center rounded-full border border-line"
+            onClick={() => dialog.current?.close()} aria-label={t('scene.close')}><X /></button>
+        </div>
+        {visible && <Suspense fallback={<JuiceLoader />}><CartContents drawer /></Suspense>}
+      </div>
+    </dialog>
+  </>;
+}
 
 const links = [
   { path: '/', name: 'nav.home' },
@@ -85,7 +117,7 @@ function Header() {
           </div>
           {orderingEnabled ? <>
             <Link to="/account" aria-label={t('account.title')} className="hidden size-11 place-items-center sm:grid"><UserRound size={23} aria-hidden="true" /></Link>
-            <Link to="/cart" aria-label={t('commerce.cart')} className="bag-control"><ShoppingBag size={23} aria-hidden="true" />{cartCount > 0 && <span>{cartCount}</span>}</Link>
+            <CartButton count={cartCount} />
           </> : <Link className="button button-light hidden xl:inline-flex" to="/menu">{t('nav.order')}</Link>}
           <button
             ref={menuButton}

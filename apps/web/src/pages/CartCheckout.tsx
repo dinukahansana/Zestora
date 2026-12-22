@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
+import './checkout.css';
+import { Bike, Store, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -13,6 +14,14 @@ import { useCatalogue } from '../content/useCatalogue';
 import { languageOf } from '../i18n';
 
 export function CartPage() {
+  const { t } = useTranslation();
+  return <>
+    <PageHeading title={t('commerce.cart')} />
+    <CartContents />
+  </>;
+}
+
+export function CartContents({ drawer = false }: { drawer?: boolean }) {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.resolvedLanguage);
   const { items, change, remove } = useCart();
@@ -30,17 +39,15 @@ export function CartPage() {
   const canCheckout = lines.length > 0 && lines.every(line => line.price !== undefined);
 
   return (
-    <>
-      <PageHeading title={t('commerce.cart')} />
-      <div className="container-wide py-8">
+      <div className={drawer ? 'drawer-lines' : 'container-wide py-8'}>
         {!items.length && <div className="rounded-2xl border border-line bg-paper p-6">
           <p>{t('commerce.empty')}</p><Link className="button button-primary mt-4" to="/menu">{t('common.backMenu')}</Link>
         </div>}
-        {!!items.length && <div className="grid items-start gap-5 lg:grid-cols-[1fr_18rem]">
+        {!!items.length && <div className={drawer ? "grid gap-5" : "grid items-start gap-5 lg:grid-cols-[1fr_18rem]"}>
           <ul className="grid gap-3">
             {lines.map(({ line, product, size, addOns, price }) => (
-              <li key={lineKey(line)} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-paper p-4">
-                {product && <img src={product.image} alt="" className="size-16 rounded-xl object-cover" />}
+              <li key={lineKey(line)} className="cart-item flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-paper p-4">
+                {product && <img src={product.image} alt="" className="size-20 rounded-xl object-cover" />}
                 <div className="min-w-36 flex-1">
                   {product
                     ? <Link className="font-extrabold hover:underline" to={`/menu/${product.slug}`}>{product.name[language]}</Link>
@@ -52,7 +59,7 @@ export function CartPage() {
                   {quantities.map(quantity => <option key={quantity} value={quantity}>{quantity}</option>)}
                 </select>
                 <span className="text-sm font-extrabold">{price === undefined ? '' : formatPrice(price, language)}</span>
-                <button type="button" className="grid size-10 place-items-center rounded-full bg-blush" aria-label={`${t('commerce.remove')}: ${product?.name[language] ?? line.productSlug}`} onClick={() => remove(lineKey(line))}><Trash2 size={17} aria-hidden="true" /></button>
+                <button type="button" className="grid size-11 place-items-center rounded-full bg-blush hover:bg-red-200" aria-label={`${t('commerce.remove')}: ${product?.name[language] ?? line.productSlug}`} onClick={() => remove(lineKey(line))}><Trash2 size={17} aria-hidden="true" /></button>
               </li>
             ))}
           </ul>
@@ -60,12 +67,12 @@ export function CartPage() {
             <p className="font-bold">{t('commerce.estimatedSubtotal')}</p>
             <p className="mt-1 text-xl font-extrabold">{formatPrice(lines.reduce((amount, line) => amount + (line.price ?? 0), 0), language)}</p>
             <p className="mt-2 text-sm text-muted">{t('commerce.checkoutHint')}</p>
+            {drawer && <Link className="button button-outline mt-4 mr-2" to="/cart">{t('commerce.cart')}</Link>}
             {canCheckout && <Link className="button button-primary mt-4" to="/checkout">{t('commerce.checkout')}</Link>}
           </aside>
         </div>}
         <RequestError error={catalogue.error} />
       </div>
-    </>
   );
 }
 
@@ -167,6 +174,11 @@ export function CheckoutPage() {
           : !shop.data || account.isPending ? (
             shop.isError ? <RequestError error={shop.error} /> : <p role="status" className="text-muted">{t('common.loading')}</p>
           ) : <>
+            <ol className="checkout-steps">
+              <li><Link to="/cart">{t('commerce.cart')}</Link></li>
+              <li aria-current={currentQuote ? undefined : 'step'}>{t('commerce.checkout')}</li>
+              <li aria-current={currentQuote ? 'step' : undefined}>{t('commerce.reviewTotal')}</li>
+            </ol>
             <div className="mb-4">
               {!account.data && <p className="text-sm text-muted">{t('commerce.guestCheckout')} <Link className="font-bold underline" to="/account?next=checkout">{t('account.signIn')}</Link></p>}
             </div>
@@ -176,12 +188,19 @@ export function CheckoutPage() {
                   <label className="grid gap-1 text-sm font-bold">{t('contact.name')}<input name="name" autoComplete="name" className="field" minLength={2} maxLength={100} required defaultValue={account.data?.name} /></label>
                   <label className="grid gap-1 text-sm font-bold">{t('contact.email')}<input name="email" type="email" autoComplete="email" className="field" maxLength={254} required defaultValue={account.data?.email} /></label>
                   <label className="grid gap-1 text-sm font-bold">{t('contact.phone')}<input name="phone" type="tel" autoComplete="tel" className="field" minLength={7} maxLength={25} required /></label>
-                  <label className="grid gap-1 text-sm font-bold">{t('commerce.fulfillment')}
-                    <select className="field" value={type} onChange={event => setChosenFulfillment(event.target.value === 'delivery' ? 'delivery' : 'pickup')}>
-                      {shop.data.pickupEnabled && <option value="pickup">{t('commerce.pickup')}</option>}
-                      {shop.data.deliveryEnabled && <option value="delivery">{t('commerce.delivery')}</option>}
-                    </select>
-                  </label>
+                  <fieldset className="sm:col-span-2">
+                    <legend className="mb-2 text-sm font-bold">{t('commerce.fulfillment')}</legend>
+                    <div className="fulfilment-options">
+                      {shop.data.pickupEnabled && <label>
+                        <input type="radio" name="fulfilment" checked={type === 'pickup'} onChange={() => setChosenFulfillment('pickup')} />
+                        <Store />{t('commerce.pickup')}
+                      </label>}
+                      {shop.data.deliveryEnabled && <label>
+                        <input type="radio" name="fulfilment" checked={type === 'delivery'} onChange={() => setChosenFulfillment('delivery')} />
+                        <Bike />{t('commerce.delivery')}
+                      </label>}
+                    </div>
+                  </fieldset>
                 </div>
                 {type === 'delivery' && <div className="grid gap-3">
                   <label className="grid gap-1 text-sm font-bold">{t('commerce.zone')}<select className="field" required value={zoneId} onChange={event => setZoneId(event.target.value)}>
@@ -202,7 +221,7 @@ export function CheckoutPage() {
                 <label className="flex items-start gap-2 text-sm"><input className="mt-1 accent-forest" type="checkbox" name="feedbackEmail" />{t('commerce.feedbackEmail')}</label>
               </div>
 
-              <section className="grid gap-4 rounded-2xl border border-line bg-moss/40 p-5 sm:p-7">
+              <section className="order-summary grid gap-4 rounded-2xl border border-line bg-moss/40 p-5 sm:p-7">
                 <h2 className="font-display text-3xl">{t('commerce.summary')}</h2>
                 <label className="grid gap-1 text-sm font-bold">{t('commerce.coupon')}<input className="field" maxLength={32} value={couponCode} onChange={event => setCouponCode(event.target.value)} /></label>
                 {shop.data.paymentEnvironment ? <label className="grid gap-1 text-sm font-bold">{t('commerce.method')}
