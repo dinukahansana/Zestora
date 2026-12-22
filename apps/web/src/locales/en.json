@@ -1,4 +1,14 @@
 {
+  "scene": {
+    "order": "Order now",
+    "explore": "Explore menu",
+    "spin": "View {{name}} in 3D",
+    "drag": "Drag to rotate",
+    "left": "Rotate left",
+    "right": "Rotate right",
+    "close": "Close",
+    "photo": "Photo preview"
+  },
   "nav": {
     "home": "Home",
     "menu": "Menu",

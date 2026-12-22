@@ -67,16 +67,6 @@
   }
 }
 
-.store-hero-photo {
-  min-height: 21rem;
-}
-
-@media (min-width: 1024px) {
-  .store-hero-photo {
-    min-height: 34rem;
-  }
-}
-
 @media print {
   body:has(#admin-print) * { visibility: hidden; }
   body:has(#admin-print) #admin-print,

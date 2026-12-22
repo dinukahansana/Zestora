@@ -1,6 +1,6 @@
 import { JuiceLoader } from '../components/JuiceLoader';
-import { ArrowDownRight, ArrowRight, Check, Leaf, Sparkles } from 'lucide-react';
-import { LazyMotion, m, useReducedMotion } from 'framer-motion';
+import { ArrowDownRight, ArrowRight, Check, Sparkles } from 'lucide-react';
+import { Showcase } from '../components/Showcase';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { categoryIcons, DemoLabel, ProductCard } from '../components/Storefront';
@@ -9,13 +9,11 @@ import { CatalogueMessage, useCatalogue } from '../content/useCatalogue';
 import { languageOf } from '../i18n';
 
 const categoryStyles = ['bg-sun/45', 'bg-blush', 'bg-moss', 'bg-lime/65', 'bg-sun/35', 'bg-blush'];
-const animationFeatures = () => import('../content/animationFeatures').then(module => module.default);
 const featureKeys = ['home.fruit', 'home.choices', 'home.local'];
 
 export function HomePage() {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.resolvedLanguage);
-  const reducedMotion = useReducedMotion();
   const content = useShopPresentation().data?.content;
   const catalogue = useCatalogue();
   const { categories, products, demo, popularSlugs, samplePopularity } = catalogue.data ?? { categories: [], products: [], demo: false, popularSlugs: [], samplePopularity: false };
@@ -32,32 +30,7 @@ export function HomePage() {
 
   return (
     <>
-      <section className="container-wide pt-5 sm:pt-8">
-        <div className="grid overflow-hidden rounded-[1.75rem] bg-forest text-cream sm:rounded-[2rem] lg:grid-cols-[.98fr_1fr]">
-          <LazyMotion features={animationFeatures} strict>
-            <m.div
-              initial={reducedMotion ? false : { y: 10 }}
-              animate={{ y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="relative flex flex-col justify-center px-6 py-11 sm:px-11 sm:py-15"
-            >
-              <h1 className="font-display text-[clamp(2.7rem,5.6vw,5.35rem)] leading-[1.06] tracking-tight">
-                <span className="block">{content?.text.heroFirst[language] || t('home.heroFirst')}</span>
-                <span className="block text-lime">{content?.text.heroLast[language] || t('home.heroLast')}</span>
-              </h1>
-              <p className="mt-5 max-w-md whitespace-pre-line text-sm leading-7 text-cream/85 sm:text-base">{content?.text.heroDescription[language] || t('home.heroDescription')}</p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link className="button button-light" to="/menu">{t('nav.order')} <ArrowRight size={17} aria-hidden="true" /></Link>
-                <Link className="button button-outline" to="/about">{t('home.storyLink')}</Link>
-              </div>
-              <Leaf className="absolute right-6 bottom-6 hidden text-lime/25 2xl:block" size={44} strokeWidth={1} aria-hidden="true" />
-            </m.div>
-          </LazyMotion>
-          <div className="store-hero-photo relative overflow-hidden">
-            <img src={content?.heroImage || '/images/hero.webp'} alt={content?.heroAlt[language] || t('home.heroAlt')} fetchPriority="high" className="absolute inset-0 size-full object-cover object-center" />
-          </div>
-        </div>
-      </section>
+      <Showcase products={products} categories={categories} content={content} />
 
       {categories.length > 0 && <section className="container-wide py-10 sm:py-13" aria-labelledby="categories-heading">
         <div className="mb-5 flex items-center gap-2">

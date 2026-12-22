@@ -1,0 +1,83 @@
+import { ArrowLeft, ArrowRight, Rotate3D, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { languageOf } from '../i18n';
+import type { Product } from '../content/catalogue';
+import type { mountCup } from './cupScene';
+
+export const flavors = new Map([
+  ['golden-mango', '#ff9906'], ['berry-bliss', '#e33661'], ['green-glow', '#98bf16'],
+  ['cocoa-cloud', '#85452d'], ['passion-cooler', '#ffac21'],
+]);
+
+export function Cup({ product, story = false }: { product: Product; story?: boolean }) {
+  const { t, i18n } = useTranslation();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<ReturnType<typeof mountCup> | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'photo'>('loading');
+  const lastX = useRef<number | null>(null);
+  const name = product.name[languageOf(i18n.resolvedLanguage)];
+
+  useEffect(() => {
+    const target = canvas.current!;
+    let alive = true;
+    const fallback = () => { if (alive) setStatus('photo'); };
+    target.addEventListener('webglcontextlost', fallback);
+    import('./cupScene').then(({ mountCup }) => {
+      if (!alive) return;
+      scene.current = mountCup(target, flavors.get(product.slug)!);
+      setStatus('ready');
+    }).catch(fallback);
+    return () => {
+      alive = false;
+      target.removeEventListener('webglcontextlost', fallback);
+      scene.current?.dispose();
+      scene.current = null;
+    };
+  }, [product.slug]);
+
+  return <div className="cup-view">
+    {status !== 'ready' && <img src={product.image} alt={name} className="cup-placeholder" />}
+    <canvas ref={canvas} aria-label={name} hidden={status === 'photo'}
+      onPointerDown={event => {
+        if (story) return;
+        lastX.current = event.clientX;
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onLostPointerCapture={() => { lastX.current = null; }}
+      onPointerMove={event => {
+        if (lastX.current === null) return;
+        scene.current?.rotate((event.clientX - lastX.current) * .018);
+        lastX.current = event.clientX;
+      }} />
+    {!story && <div className="spin-actions">
+      {status === 'ready' ? <>
+        <button onClick={() => scene.current?.rotate(-.55)} aria-label={t('scene.left')}><ArrowLeft /></button>
+        {t('scene.drag')}
+        <button onClick={() => scene.current?.rotate(.55)} aria-label={t('scene.right')}><ArrowRight /></button>
+      </> : t(status === 'loading' ? 'common.loading' : 'scene.photo')}
+    </div>}
+  </div>;
+}
+
+export function DrinkViewer({ product }: { product: Product }) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  if (!flavors.has(product.slug)) return null;
+  const name = product.name[languageOf(i18n.resolvedLanguage)];
+  return <>
+    <button type="button" className="spin-button" aria-label={t('scene.spin', { name })} onClick={() => {
+      setOpen(true);
+      dialog.current?.showModal();
+    }}><Rotate3D size={20} />360°</button>
+    <dialog ref={dialog} className="drink-dialog" aria-label={name} onClose={() => setOpen(false)}
+      onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+      {open && <div>
+        <h2>{name}</h2>
+        <button className="close-spin" aria-label={t('scene.close')} onClick={() => dialog.current?.close()}><X /></button>
+        <Cup product={product} />
+      </div>}
+    </dialog>
+  </>;
+}

@@ -4,8 +4,8 @@ test('desktop home presents the catalogue with working imagery and links', async
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Freshness in\s*Every Sip\./);
-  const hero = page.getByRole('img', { name: /mango and berry drinks/i });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Golden Mango');
+  const hero = page.locator(".showcase").getByRole('img', { name: 'Golden Mango', exact: true });
   await expect(hero).toBeVisible();
   await expect.poll(() => hero.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(1000);
   await page.getByRole('link', { name: 'Smoothies', exact: true }).click();
@@ -68,7 +68,7 @@ test('mobile navigation works by touch and keyboard; Sinhala survives reload', a
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/නැවුම් රස/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('රන්වන් අඹ');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
