@@ -113,6 +113,7 @@ test('featured drinks update the order link, wrap around and open a dismissible 
   const hero = page.locator('.showcase');
   await hero.getByRole('button', { name: 'Next drink' }).click();
   await expect(hero.getByRole('heading')).toHaveText('Berry Bliss');
+  await expect(hero.locator('.eyebrow')).toHaveText('Smoothies');
   await expect(hero.getByRole('link', { name: 'Order now' })).toHaveAttribute('href', '/menu/berry-bliss');
   await hero.getByRole('button', { name: 'Green Glow', exact: true }).click();
   await hero.getByRole('button', { name: /in 3D/ }).click();

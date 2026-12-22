@@ -15,6 +15,9 @@
     "ready": "Mint to finish."
   },
   "scene": {
+    "juice": "Fresh juices",
+    "smoothie": "Smoothies",
+    "green": "Green juices",
     "order": "Order now",
     "explore": "Explore menu",
     "spin": "View {{name}} in 3D",

@@ -3,26 +3,34 @@ import { useState, useRef } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { Category, Product } from '../content/catalogue';
+import type { Product } from '../content/catalogue';
 import type { StorefrontContent } from '../content/shopSettings';
 import { languageOf } from '../i18n';
 import { DrinkViewer } from './DrinkViewer';
 import './showcase.css';
 
+// Campaign copy describes the drink even when the shop groups it in a seasonal collection.
+const campaigns = [
+  { slug: 'golden-mango', label: 'scene.juice' },
+  { slug: 'berry-bliss', label: 'scene.smoothie' },
+  { slug: 'green-glow', label: 'scene.green' },
+];
+
 interface Props {
   products: Product[];
-  categories: Category[];
   content?: StorefrontContent | null;
 }
 
-export function Showcase({ products, categories, content }: Props) {
+export function Showcase({ products, content }: Props) {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.resolvedLanguage);
   const hero = useSceneMotion();
   const [selected, select] = useState('golden-mango');
   const start = useRef<{ x: number; y: number } | null>(null);
-  const drinks = ['golden-mango', 'berry-bliss', 'green-glow'].flatMap(slug =>
-    products.filter(item => item.slug === slug && item.available));
+  const drinks = campaigns.flatMap(campaign => {
+    const product = products.find(item => item.slug === campaign.slug && item.available);
+    return product ? [{ ...product, label: campaign.label }] : [];
+  });
   const index = Math.max(0, drinks.findIndex(item => item.slug === selected));
   function move(delta: number) {
     if (drinks.length) select(drinks[(index + delta + drinks.length) % drinks.length].slug);
@@ -32,7 +40,6 @@ export function Showcase({ products, categories, content }: Props) {
   const name = product?.name[language];
   const [first, ...last] = name?.split(' ') ?? [];
   const image = product ? '/images/' + product.slug : '';
-  const category = categories.find(item => item.slug === product?.category);
   return (
     <section ref={hero} className="showcase" data-flavor={product?.slug}
       onTouchStart={event => {
@@ -60,7 +67,7 @@ export function Showcase({ products, categories, content }: Props) {
       </div>}
       <div className="scene-body" aria-live="polite">
         <div className="scene-copy" key={image}>
-          {category && <p className="eyebrow">{category.name[language]}</p>}
+          {product && <p className="eyebrow">{t(product.label)}</p>}
           <h1 className={name && name.length < 16 ? '' : 'long-title'}>
             {first || content?.text.heroFirst[language] || t('home.heroFirst')}{' '}
             <em>{name ? last.join(' ') : content?.text.heroLast[language] || t('home.heroLast')}</em>

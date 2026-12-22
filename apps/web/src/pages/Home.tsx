@@ -32,7 +32,7 @@ export function HomePage() {
 
   return (
     <>
-      <Showcase products={products} categories={categories} content={content} />
+      <Showcase products={products} content={content} />
       {mango && <MangoStory product={mango} />}
 
       {categories.length > 0 && <section className="container-wide py-10 sm:py-13" aria-labelledby="categories-heading">
