@@ -1,3 +1,4 @@
+import { MangoStory } from '../components/MangoStory';
 import { JuiceLoader } from '../components/JuiceLoader';
 import { ArrowDownRight, ArrowRight, Check, Sparkles } from 'lucide-react';
 import { Showcase } from '../components/Showcase';
@@ -17,6 +18,7 @@ export function HomePage() {
   const content = useShopPresentation().data?.content;
   const catalogue = useCatalogue();
   const { categories, products, demo, popularSlugs, samplePopularity } = catalogue.data ?? { categories: [], products: [], demo: false, popularSlugs: [], samplePopularity: false };
+  const mango = products.find(product => product.slug === 'golden-mango' && product.available);
   const featured = products.filter(product => product.featured);
   const ranked = popularSlugs.flatMap(slug => products.filter(product => product.available && product.slug === slug));
   const popular = ranked.length ? ranked : products.filter(product => product.available).slice(0, 3);
@@ -31,6 +33,7 @@ export function HomePage() {
   return (
     <>
       <Showcase products={products} categories={categories} content={content} />
+      {mango && <MangoStory product={mango} />}
 
       {categories.length > 0 && <section className="container-wide py-10 sm:py-13" aria-labelledby="categories-heading">
         <div className="mb-5 flex items-center gap-2">

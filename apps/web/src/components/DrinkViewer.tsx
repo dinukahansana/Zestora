@@ -10,8 +10,9 @@ export const flavors = new Map([
   ['cocoa-cloud', '#85452d'], ['passion-cooler', '#ffac21'],
 ]);
 
-export function Cup({ product, story = false }: { product: Product; story?: boolean }) {
+export function Cup({ product, progress }: { product: Product; progress?: number }) {
   const { t, i18n } = useTranslation();
+  const story = progress !== undefined;
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof mountCup> | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'photo'>('loading');
@@ -36,8 +37,12 @@ export function Cup({ product, story = false }: { product: Product; story?: bool
     };
   }, [product.slug]);
 
+  useEffect(() => {
+    if (progress !== undefined && status === 'ready') scene.current?.pour(progress);
+  }, [progress, status]);
+
   return <div className="cup-view">
-    {status !== 'ready' && <img src={product.image} alt={name} className="cup-placeholder" />}
+    {(status === 'photo' || (!story && status === 'loading')) && <img src={product.image} alt={name} className="cup-placeholder" />}
     <canvas ref={canvas} aria-label={name} hidden={status === 'photo'}
       onPointerDown={event => {
         if (story) return;
