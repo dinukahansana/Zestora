@@ -1,12 +1,14 @@
 import { useSceneMotion } from './useSceneMotion';
 import { useState, useRef } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Product } from '../content/catalogue';
 import type { StorefrontContent } from '../content/shopSettings';
 import { languageOf } from '../i18n';
 import { DrinkViewer } from './DrinkViewer';
+import { useReducedMotion } from 'framer-motion';
+import { DrinkStory } from './DrinkStory';
 import './showcase.css';
 
 // Campaign copy describes the drink even when the shop groups it in a seasonal collection.
@@ -25,6 +27,7 @@ export function Showcase({ products, content }: Props) {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.resolvedLanguage);
   const hero = useSceneMotion();
+  const reduced = useReducedMotion() || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   const [selected, select] = useState('golden-mango');
   const start = useRef<{ x: number; y: number } | null>(null);
   const drinks = campaigns.flatMap(campaign => {
@@ -40,7 +43,7 @@ export function Showcase({ products, content }: Props) {
   const name = product?.name[language];
   const [first, ...last] = name?.split(' ') ?? [];
   const image = product ? '/images/' + product.slug : '';
-  return (
+  return <>
     <section ref={hero} className="showcase" data-flavor={product?.slug}
       onTouchStart={event => {
         start.current = null;
@@ -83,7 +86,11 @@ export function Showcase({ products, content }: Props) {
           </div>
         </div>
       </div>
-      {product && <DrinkViewer key={product.slug} product={product} />}
+      {product && (reduced ? <DrinkViewer key={product.slug} product={product} /> :
+        <button className="spin-button mix-button" aria-label={t('story.start')}
+          onClick={() => document.getElementById('drink-story')?.scrollIntoView({ behavior: 'smooth' })}>
+          <ArrowDown size={18} /> {t('story.mix')} · 360°
+        </button>)}
       {product && drinks.length > 1 && <div className="scene-controls">
         <div className="scene-arrows">
           <button aria-label={t('flavor.prev')} onClick={() => move(-1)}><ArrowLeft /></button>
@@ -100,5 +107,6 @@ export function Showcase({ products, content }: Props) {
         </div>
       </div>}
     </section>
-  );
+    {!reduced && drinks[index] && <DrinkStory product={drinks[index]} />}
+  </>;
 }

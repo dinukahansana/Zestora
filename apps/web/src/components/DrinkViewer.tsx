@@ -16,7 +16,8 @@ export function Cup({ product, progress }: { product: Product; progress?: number
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof mountCup> | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'photo'>('loading');
-  const lastX = useRef<number | null>(null);
+  const unlocked = status === 'ready' && (!story || progress === 1);
+  const drag = useRef<{ pointer: number; x: number } | null>(null);
   const name = product.name[languageOf(i18n.resolvedLanguage)];
 
   useEffect(() => {
@@ -26,7 +27,8 @@ export function Cup({ product, progress }: { product: Product; progress?: number
     target.addEventListener('webglcontextlost', fallback);
     import('./cupScene').then(({ mountCup }) => {
       if (!alive) return;
-      scene.current = mountCup(target, flavors.get(product.slug)!);
+      if (!target.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })) return fallback();
+      scene.current = mountCup(target, product.slug, flavors.get(product.slug)!, fallback);
       setStatus('ready');
     }).catch(fallback);
     return () => {
@@ -38,27 +40,33 @@ export function Cup({ product, progress }: { product: Product; progress?: number
   }, [product.slug]);
 
   useEffect(() => {
+    if (progress !== 1) drag.current = null;
     if (progress !== undefined && status === 'ready') scene.current?.pour(progress);
   }, [progress, status]);
 
-  return <div className="cup-view">
+  return <div className="cup-view" data-interactive={unlocked}>
     {(status === 'photo' || (!story && status === 'loading')) && <img src={product.image} alt={name} className="cup-placeholder" />}
-    <canvas ref={canvas} aria-label={name} hidden={status === 'photo'}
+    <canvas ref={canvas} aria-label={name} hidden={status === 'photo'} tabIndex={unlocked ? 0 : -1}
+      onKeyDown={event => {
+        if (!unlocked || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        scene.current?.rotate(event.key === 'ArrowLeft' ? -.4 : .4);
+      }}
       onPointerDown={event => {
-        if (story) return;
-        lastX.current = event.clientX;
+        if (!unlocked || !event.isPrimary || event.button !== 0) return;
+        drag.current = { pointer: event.pointerId, x: event.clientX };
         event.currentTarget.setPointerCapture(event.pointerId);
       }}
-      onLostPointerCapture={() => { lastX.current = null; }}
+      onLostPointerCapture={() => { drag.current = null; }}
       onPointerMove={event => {
-        if (lastX.current === null) return;
-        scene.current?.rotate((event.clientX - lastX.current) * .018);
-        lastX.current = event.clientX;
+        if (!unlocked || drag.current?.pointer !== event.pointerId) return;
+        scene.current?.rotate((event.clientX - drag.current.x) * .018);
+        drag.current.x = event.clientX;
       }} />
-    {!story && <div className="spin-actions">
+    {(!story || progress === 1) && <div className="spin-actions">
       {status === 'ready' ? <>
         <button onClick={() => scene.current?.rotate(-.55)} aria-label={t('scene.left')}><ArrowLeft /></button>
-        {t('scene.drag')}
+        <span>360° · {t('scene.drag')}</span>
         <button onClick={() => scene.current?.rotate(.55)} aria-label={t('scene.right')}><ArrowRight /></button>
       </> : t(status === 'loading' ? 'common.loading' : 'scene.photo')}
     </div>}

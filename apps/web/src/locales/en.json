@@ -8,11 +8,18 @@
     "next": "Next drink"
   },
   "story": {
-    "title": "Golden Mango",
-    "fruit": "It starts with a mango.",
-    "blend": "A squeeze of lime.",
-    "pour": "Over ice.",
-    "ready": "Mint to finish."
+    "start": "See how this drink is made",
+    "mix": "Mix it",
+    "fruit": {
+      "golden-mango": "Sun-ripened mango.",
+      "berry-bliss": "Fresh strawberries.",
+      "green-glow": "Crisp green apple."
+    },
+    "blend": "Slice & blend.",
+    "pour": "Pour over ice.",
+    "ready": "Ready to sip.",
+    "scroll": "Scroll to mix",
+    "replay": "Replay"
   },
   "scene": {
     "juice": "Fresh juices",

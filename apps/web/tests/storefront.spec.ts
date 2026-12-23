@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+// Exercise the 3D renderer in headless Chrome even on runners without a GPU.
+test.use({ launchOptions: {
+  executablePath: process.env.PLAYWRIGHT_CHROME_PATH, args: ['--enable-unsafe-swiftshader'],
+} });
+
 test('desktop home presents the catalogue with working imagery and links', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -128,7 +133,7 @@ test('mobile flavor swipes preserve vertical scrolling and reduced motion skips 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
   const hero = page.locator('.showcase');
-  await expect(page.locator('.mango-story')).toHaveCount(0);
+  await expect(page.locator('.drink-story')).toHaveCount(0);
   const swipe = async (x: number, y: number) => {
     await hero.evaluate((element, end) => {
       const touch = (x: number, y: number) => new Touch({ identifier: 0, target: element, clientX: x, clientY: y });
@@ -161,4 +166,55 @@ test('a missing 3D renderer keeps a photo and the ordering link available', asyn
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Order now' }).click();
   await expect(page).toHaveURL(/\/menu\/golden-mango$/);
+});
+
+test.describe('scrolling drink preview', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('mixes the selected drink, unlocks rotation at the end and resets on replay', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 680 });
+    await page.goto('/');
+    const hero = page.locator('.showcase');
+    const story = page.locator('.drink-story');
+    await expect(story.getByRole('heading')).toHaveText('Sun-ripened mango.');
+    await hero.getByRole('button', { name: 'Next drink' }).click();
+    await hero.getByRole('button', { name: 'See how this drink is made' }).click();
+    await expect(story.getByRole('heading')).toHaveText('Fresh strawberries.');
+    const scroll = (progress: number) => story.evaluate((element, p) => {
+      const travel = element.clientHeight - element.firstElementChild!.clientHeight;
+      window.scrollTo({ top: scrollY + element.getBoundingClientRect().top + travel * p, behavior: 'instant' });
+    }, progress);
+    await expect.poll(() => story.evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(0);
+    await scroll(.59);
+    await expect(story.getByRole('heading')).toHaveText('Pour over ice.');
+    const canvas = story.locator('canvas');
+    await expect(canvas).toHaveAttribute('tabindex', '-1');
+    await expect(story.getByRole('button', { name: 'Rotate left' })).toHaveCount(0);
+    await scroll(.85);
+    await expect(canvas).toHaveAttribute('tabindex', '0', { timeout: 10000 });
+    await expect(story.getByRole('link')).toHaveAttribute('href', '/menu/berry-bliss');
+    await expect(story.getByText(/360°/)).toBeVisible();
+    const before = await canvas.screenshot();
+    await page.mouse.move(735, 360);
+    await page.mouse.down();
+    await page.mouse.move(895, 360);
+    await page.mouse.up();
+    await expect.poll(async () => before.equals(await canvas.screenshot())).toBe(false);
+    await story.getByRole('button', { name: 'Replay' }).click();
+    await expect(story.getByRole('heading')).toHaveText('Fresh strawberries.');
+    await expect(canvas).toHaveAttribute('tabindex', '-1');
+  });
+
+  test('mobile keeps vertical scrolling and ordering available for Green Glow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Green Glow', exact: true }).click();
+    const story = page.locator('.drink-story');
+    await expect(story.getByRole('heading')).toHaveText('Crisp green apple.');
+    await story.evaluate(el => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await expect(story.getByRole('button', { name: 'Rotate right' })).toBeVisible({ timeout: 10000 });
+    await expect(story.locator('canvas')).toHaveCSS('touch-action', /pan-y/);
+    await expect(story.getByRole('link')).toHaveAttribute('href', '/menu/green-glow');
+    await expect(story.getByRole('link')).toBeInViewport();
+  });
 });

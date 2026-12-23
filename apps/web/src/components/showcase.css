@@ -124,8 +124,9 @@
 dialog::backdrop { background: #001409a8; backdrop-filter: blur(7px); }
 html:has(dialog[open]) { overflow: hidden; }
 .cup-view { position: relative; height: min(65svh, 34rem); }
-.cup-view canvas, .cup-placeholder { width: 100%; height: calc(100% - 3rem); touch-action: none; cursor: grab; }
-.cup-view canvas:active { cursor: grabbing; }
+.cup-view canvas, .cup-placeholder { width: 100%; height: calc(100% - 3rem); touch-action: pan-y pinch-zoom; }
+.cup-view[data-interactive="true"] canvas { cursor: grab; }
+.cup-view[data-interactive="true"] canvas:active { cursor: grabbing; }
 .cup-placeholder { position: absolute; inset: 0; object-fit: contain; }
 .spin-actions { position: absolute; bottom: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 1rem; }
 @media (min-width: 801px) and (min-aspect-ratio: 17/10) {
