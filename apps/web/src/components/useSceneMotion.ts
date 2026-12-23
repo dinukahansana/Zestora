@@ -1,12 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { useReducedMotion } from 'framer-motion';
 
-export function useSceneMotion() {
+export function useSceneMotion(disabled: boolean) {
   const ref = useRef<HTMLElement>(null);
-  const reduced = useReducedMotion();
 
   useEffect(() => {
-    if (!ref.current || reduced || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (!ref.current || disabled || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     const section = ref.current;
     let frame = 0;
     function reset() {
@@ -40,6 +38,6 @@ export function useSceneMotion() {
       section.removeEventListener('pointermove', move);
       section.removeEventListener('pointerleave', reset);
     };
-  }, [reduced]);
+  }, [disabled]);
   return ref;
 }

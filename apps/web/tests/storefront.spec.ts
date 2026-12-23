@@ -134,6 +134,7 @@ test('mobile flavor swipes preserve vertical scrolling and reduced motion skips 
   await page.goto('/');
   const hero = page.locator('.showcase');
   await expect(page.locator('.drink-story')).toHaveCount(0);
+  await expect(hero.locator('.ingredient, .motion-toggle')).toHaveCount(0);
   const swipe = async (x: number, y: number) => {
     await hero.evaluate((element, end) => {
       const touch = (x: number, y: number) => new Touch({ identifier: 0, target: element, clientX: x, clientY: y });
@@ -170,6 +171,23 @@ test('a missing 3D renderer keeps a photo and the ordering link available', asyn
 
 test.describe('scrolling drink preview', () => {
   test.use({ reducedMotion: 'no-preference' });
+
+  test('hero motion pauses, stays paused across flavors and resumes', async ({ page }) => {
+    await page.goto('/');
+    const hero = page.locator('.showcase');
+    const fruit = hero.locator('.scene-art[aria-hidden="false"] .ingredient.fruit');
+    await expect(fruit).toHaveCSS('animation-play-state', 'running');
+    await hero.getByRole('button', { name: 'Pause hero animation' }).click();
+    await expect(fruit).toHaveCSS('animation-play-state', 'paused');
+    await hero.getByRole('button', { name: 'Next drink' }).click();
+    await expect(hero.getByRole('heading')).toHaveText('Berry Bliss');
+    await expect(fruit).toHaveCSS('animation-play-state', 'paused');
+    await hero.getByRole('button', { name: 'Play hero animation' }).click();
+    await expect(fruit).toHaveCSS('animation-play-state', 'running');
+    const position = () => fruit.evaluate(el => getComputedStyle(el).transform);
+    const initial = await position();
+    await expect.poll(position).not.toEqual(initial);
+  });
 
   test('mixes the selected drink, unlocks rotation at the end and resets on replay', async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 680 });

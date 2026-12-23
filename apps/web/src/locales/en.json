@@ -4,6 +4,8 @@
     "details": "View details"
   },
   "flavor": {
+    "pause": "Pause hero animation",
+    "play": "Play hero animation",
     "prev": "Previous drink",
     "next": "Next drink"
   },

@@ -1,0 +1,133 @@
+/* Keep the photographic layer and its ingredients in the same coordinate system. */
+.scene-art[aria-hidden="true"] { z-index: -2; }
+.scene-art[data-motion] { container-type: size; pointer-events: none; }
+.hero-camera {
+  position: absolute;
+  top: 50%;
+  left: 64%;
+  translate: -64% -50%;
+  width: max(100cqw, 159.68cqh);
+  aspect-ratio: 800 / 501;
+}
+.hero-shot, .loose-fruit, .glass-light, .spray {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.hero-shot picture { display: block; height: 100%; }
+.hero-shot { transform-origin: 69% 64%; }
+.loose-fruit { overflow: visible; }
+.fruit-shadows { filter: blur(1.45px); }
+@media (min-width: 801px) and (min-aspect-ratio: 17/10) {
+  .hero-camera {
+    width: min(100cqw, 159.68cqh);
+    left: 90%;
+    translate: -90% -50%;
+    mask-image: linear-gradient(90deg, transparent, #000 45%, #000 93%, transparent);
+  }
+}
+@media (max-width: 800px), (max-width: 1050px) and (orientation: portrait) {
+  .hero-camera { left: 89%; translate: -89% -50%; width: clamp(100cqw, 159.68cqh, 181cqw); }
+  .hero-shot { mask-image: linear-gradient(transparent, black 9%, black 91%, transparent); }
+  .showcase .mix-button { top: 4.2rem; font-size: .77rem; height: 40px; padding-inline: .65rem; }
+}
+@media (max-width: 375px) {
+  .scene-controls .scene-arrows, .scene-controls .flavors { gap: .26rem; }
+  .scene-controls .scene-arrows button { width: 41px; margin: 0; }
+  .scene-controls .flavors button { width: 42px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .showcase { transition: background-color .65s; }
+  .scene-art[data-motion="true"] { animation: pour-in .72s cubic-bezier(.18,.8,.26,1) both; }
+  .scene-art[data-motion="true"] .hero-shot {
+    animation: drift 8s ease-in-out infinite alternate;
+    translate: calc(var(--sway-x, 0px) * -.75) calc(var(--sway-y, 0px) * -.75);
+    transition: translate .7s ease-out;
+  }
+  .ingredient {
+    animation: lift 3.3s ease-in-out infinite alternate;
+    translate: var(--sway-x, 0px) var(--sway-y, 0px);
+    transition: translate .5s ease-out;
+  }
+  .ingredient .toss { animation: toss .9s cubic-bezier(.13,.77,.23,1.1) both; }
+  .ingredient:is(.ice, .garnish) .toss { --origin: -65px; }
+  .ingredient.chill { --x: -15px; --y: -19px; --spin: -24deg; animation-delay: -1s; }
+  .ingredient.leaf { --x: -9px; --y: -14px; --spin: 21deg; animation-duration: 2.5s; }
+  .ingredient.fruit { --x: -20px; --y: 6px; --spin: -17deg; animation-delay: -2.3s; }
+  .ingredient.garnish { --x: 14px; --y: -16px; --spin: 14deg; animation-duration: 3.9s; }
+  .ingredient.ice { --x: 17px; --y: 14px; --spin: 26deg; animation-delay: -1.4s; }
+  .glass-light {
+    clip-path: polygon(59.8% 17%, 77% 16%, 84.5% 24%, 83% 31%, 69.8% 86%, 59% 82%, 55% 60%);
+    mask-image: radial-gradient(ellipse 13% 48% at 68% 45%, #000 48%, transparent);
+  }
+  .glass-light::before {
+    content: '';
+    position: absolute;
+    inset: 0 69% 0 0;
+    background: linear-gradient(90deg, transparent 16%, #fff9d844 47%, #ffffef99 50%, #ffffed30 54%, transparent 74%);
+    animation: glimmer 6.5s ease-in-out infinite;
+  }
+  .spray i {
+    position: absolute;
+    width: .96%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid #fff9d65c;
+    background: radial-gradient(circle at 68% 25%, white 4%, transparent 24%), radial-gradient(circle at 60% 35%, transparent 20%, var(--accent) 77%);
+    box-shadow: inset 2px -2px 3px #fff5;
+    animation: spray 3.8s infinite;
+  }
+  .spray i:nth-child(odd) { left: 46%; top: 46%; --dx: -620%; --dy: -1110%; }
+  .spray i:nth-child(even) { left: 88%; top: 44%; --dx: 760%; --dy: -1060%; }
+  .spray i:nth-child(2) { animation-delay: -2.4s; }
+  .spray i:nth-child(3) { scale: .61; animation-delay: -.3s; --dx: -1200%; }
+  .spray i:nth-child(4) { scale: .66; animation-delay: -2.8s; --dy: -1750%; }
+  .spray i:nth-child(5) { scale: .52; animation-delay: -.82s; --dy: -1650%; }
+  .spray i:nth-child(6) { scale: .53; animation-delay: -1.6s; --dx: 1100%; }
+  .showcase .scene-copy .eyebrow { animation: rise .44s both; }
+  .showcase .scene-copy h1 :is(span, em) { animation: word-in .74s cubic-bezier(.18,.86,.27,1) both; }
+  .scene-copy h1 span { display: inline-block; max-width: 100%; }
+  .showcase .scene-copy h1 em { animation-delay: .09s; }
+  .showcase .scene-description { animation: rise .52s .16s both; }
+  .showcase .scene-actions { animation: rise .52s .24s both; }
+  .flavors button[aria-pressed="true"] img { animation: select-fruit .5s ease-out; }
+  .mix-button svg { animation: encourage 2.3s ease-in-out infinite; }
+  .showcase[data-paused="true"] :is(.hero-shot, .ingredient, .spray i, .mix-button svg),
+  .showcase[data-paused="true"] .glass-light::before { animation-play-state: paused; }
+}
+@keyframes pour-in {
+  from { opacity: 0; transform: translateX(3%) scale(1.09); }
+  60% { opacity: 1; }
+}
+@keyframes drift {
+  from { transform: scale(1.012); }
+  to { transform: translate(-.55%, .1%) scale(1.059); }
+}
+@keyframes toss {
+  from { transform: translate(var(--origin, 70px), 75px) rotate(-50deg) scale(.35); opacity: 0; }
+  35% { opacity: 1; }
+  to { transform: none; }
+}
+@keyframes lift {
+  from { transform: translate(0,0) rotate(0deg); }
+  to { transform: translate(var(--x), var(--y)) rotate(var(--spin)); }
+}
+@keyframes glimmer {
+  0%, 18% { transform: translateX(65%) skewX(-20deg); opacity: 0; }
+  29% { opacity: .65; }
+  44%, 100% { transform: translateX(255%) skewX(-20deg); opacity: 0; }
+}
+@keyframes spray {
+  0% { transform: scale(.25); opacity: 0; animation-timing-function: ease-out; }
+  12% { opacity: .95; }
+  33% { transform: translate(var(--dx), var(--dy)); animation-timing-function: ease-in; }
+  61%, 100% { transform: translate(calc(1.6 * var(--dx)), 170%) scale(.54); opacity: 0; }
+}
+@keyframes word-in {
+  from { clip-path: inset(-20% 110% -40% -10%); opacity: .2; transform: translateY(.28em); }
+  to { clip-path: inset(-20% -20% -40% -10%); opacity: 1; transform: translateY(0); }
+}
+@keyframes select-fruit { from { scale: 1.4; rotate: -12deg; } }
+@keyframes encourage { 0%, 40%, 100% { transform: translateY(0); } 20% { transform: translateY(4px); } }

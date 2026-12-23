@@ -1,13 +1,14 @@
 import { useSceneMotion } from './useSceneMotion';
 import { useState, useRef } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Product } from '../content/catalogue';
 import type { StorefrontContent } from '../content/shopSettings';
 import { languageOf } from '../i18n';
 import { DrinkViewer } from './DrinkViewer';
-import { useReducedMotion } from 'framer-motion';
+import { HeroArtwork } from './HeroArtwork';
+import { AnimatePresence, useInView, useReducedMotion } from 'framer-motion';
 import { DrinkStory } from './DrinkStory';
 import './showcase.css';
 
@@ -26,8 +27,10 @@ interface Props {
 export function Showcase({ products, content }: Props) {
   const { t, i18n } = useTranslation();
   const language = languageOf(i18n.resolvedLanguage);
-  const hero = useSceneMotion();
   const reduced = useReducedMotion() || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  const [paused, setPaused] = useState(false);
+  const hero = useSceneMotion(paused || !!reduced);
+  const visible = useInView(hero, { initial: true });
   const [selected, select] = useState('golden-mango');
   const start = useRef<{ x: number; y: number } | null>(null);
   const drinks = campaigns.flatMap(campaign => {
@@ -44,7 +47,7 @@ export function Showcase({ products, content }: Props) {
   const [first, ...last] = name?.split(' ') ?? [];
   const image = product ? '/images/' + product.slug : '';
   return <>
-    <section ref={hero} className="showcase" data-flavor={product?.slug}
+    <section ref={hero} className="showcase" data-flavor={product?.slug} data-paused={paused || !visible || !!reduced}
       onTouchStart={event => {
         start.current = null;
         if (!product || event.touches.length !== 1 || (event.target as Element).closest('dialog')) return;
@@ -58,21 +61,17 @@ export function Showcase({ products, content }: Props) {
         if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) move(dx < 0 ? 1 : -1);
       }}
       onTouchCancel={() => { start.current = null; }}>
-      <div className="scene-art" key={image}>
-        {product ? <picture>
-          <source media="(max-width: 650px)" srcSet={image + '-small.webp'} />
-          <img src={image + '.webp'} alt={name} fetchPriority="high" />
-        </picture> : <img className="custom-art" src={content?.heroImage || '/images/hero.webp'}
-          alt={content?.heroAlt[language] || t('home.heroAlt')} fetchPriority="high" />}
-      </div>
-      {product && <div className="fresh-drops" aria-hidden="true">
-        <i /><i /><i /><i /><i />
+      {product ? <AnimatePresence initial={false}>
+        <HeroArtwork key={image} slug={product.slug} name={product.name[language]} animate={!reduced} />
+      </AnimatePresence> : <div className="scene-art">
+        <img className="custom-art" src={content?.heroImage || '/images/hero.webp'}
+          alt={content?.heroAlt[language] || t('home.heroAlt')} fetchPriority="high" />
       </div>}
       <div className="scene-body" aria-live="polite">
         <div className="scene-copy" key={image}>
           {product && <p className="eyebrow">{t(product.label)}</p>}
           <h1 className={name && name.length < 16 ? '' : 'long-title'}>
-            {first || content?.text.heroFirst[language] || t('home.heroFirst')}{' '}
+            <span>{first || content?.text.heroFirst[language] || t('home.heroFirst')}</span>{' '}
             <em>{name ? last.join(' ') : content?.text.heroLast[language] || t('home.heroLast')}</em>
           </h1>
           <p className="scene-description">{product?.description[language] || content?.text.heroDescription[language] || t('home.heroDescription')}</p>
@@ -91,20 +90,26 @@ export function Showcase({ products, content }: Props) {
           onClick={() => document.getElementById('drink-story')?.scrollIntoView({ behavior: 'smooth' })}>
           <ArrowDown size={18} /> {t('story.mix')} · 360°
         </button>)}
-      {product && drinks.length > 1 && <div className="scene-controls">
+      {product && <div className="scene-controls">
         <div className="scene-arrows">
-          <button aria-label={t('flavor.prev')} onClick={() => move(-1)}><ArrowLeft /></button>
-          <button aria-label={t('flavor.next')} onClick={() => move(1)}><ArrowRight /></button>
-          <span aria-hidden="true">0{index + 1}</span>
-          <div className="scene-progress"><i style={{ width: (index + 1) * 100 / drinks.length + '%' }} /></div>
-          <span aria-hidden="true">0{drinks.length}</span>
+          {drinks.length > 1 && <>
+            <button aria-label={t('flavor.prev')} onClick={() => move(-1)}><ArrowLeft /></button>
+            <button aria-label={t('flavor.next')} onClick={() => move(1)}><ArrowRight /></button>
+            <span aria-hidden="true">0{index + 1}</span>
+            <div className="scene-progress"><i style={{ width: (index + 1) * 100 / drinks.length + '%' }} /></div>
+            <span aria-hidden="true">0{drinks.length}</span>
+          </>}
+          {!reduced && <button className="motion-toggle" aria-label={t(paused ? 'flavor.play' : 'flavor.pause')}
+            onClick={() => setPaused(value => !value)}>
+            {paused ? <Play size={17} fill="currentColor" /> : <Pause size={17} fill="currentColor" />}
+          </button>}
         </div>
-        <div className="flavors">
+        {drinks.length > 1 && <div className="flavors">
           {drinks.map(item => <button key={item.slug} aria-label={item.name[language]} aria-pressed={item === product}
             onClick={() => select(item.slug)}>
             <img alt="" src={'/images/' + item.slug + '-thumb.webp'} width={92} height={92} />
           </button>)}
-        </div>
+        </div>}
       </div>}
     </section>
     {!reduced && drinks[index] && <DrinkStory product={drinks[index]} />}
