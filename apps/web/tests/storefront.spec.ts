@@ -236,3 +236,48 @@ test.describe('scrolling drink preview', () => {
     await expect(story.getByRole('link')).toBeInViewport();
   });
 });
+
+test('the glass carousel moves one drink per drag and the center glass opens its order options', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/menu');
+  const track = page.locator('.glass-track');
+  const current = track.locator('[aria-current="true"]');
+  await expect(track).toHaveAttribute('data-ready', 'true', { timeout: 10000 });
+  await expect(current).toHaveAttribute('href', '/menu/golden-mango');
+  const box = (await track.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * .85, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .12, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/menu$/);
+  await expect(current).toHaveAttribute('href', '/menu/berry-bliss');
+  await expect(page.locator('.carousel-order')).toContainText(/790/);
+  await expect(page.locator('.carousel-order a')).toHaveAttribute('href', '/menu/berry-bliss');
+  await current.click();
+  await expect(page).toHaveURL(/\/menu\/berry-bliss$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Berry Bliss');
+  await expect(page.getByRole('radio', { name: /Regular/ })).toBeVisible();
+});
+
+test('carousel wraps, skips sold-out products and supports keyboard and side links without WebGL', async ({ page }) => {
+  await page.addInitScript(() => {
+    const context = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value(this: HTMLCanvasElement, type: string, options: unknown) {
+        return type === 'webgl2' ? null : Reflect.apply(context, this, [type, options]);
+      },
+    });
+  });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/menu');
+  const carousel = page.locator('.drink-carousel');
+  const current = carousel.locator('[aria-current="true"]');
+  await expect(carousel.locator('.glass-target img')).toHaveCount(3);
+  await carousel.getByRole('button', { name: 'Previous drink' }).click();
+  await expect(current).toHaveAttribute('href', '/menu/cocoa-cloud');
+  await page.keyboard.press('ArrowRight');
+  await expect(current).toHaveAttribute('href', '/menu/golden-mango');
+  await carousel.getByRole('link', { name: 'Order Berry Bliss' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Berry Bliss');
+});

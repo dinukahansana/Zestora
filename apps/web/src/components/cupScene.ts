@@ -70,16 +70,15 @@ const height = 3.3;
 const bottom = .23;
 const tau = 2 * Math.PI;
 
-export function mountCup(canvas: HTMLCanvasElement, slug: string, color: string, onError: () => void) {
+// The single-glass viewer and the menu share lighting, resize handling and cleanup.
+// One renderer draws the entire carousel, including the glasses at the back.
+function createStudio(canvas: HTMLCanvasElement, layout: (aspect: number) => void) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
   renderer.localClippingEnabled = true;
   const scene = new Scene();
   const camera = new PerspectiveCamera(32, 1, .1, 30);
-  const glass = new Group();
-  const topping = new Group();
-  scene.add(glass, new AmbientLight(0xfff9f1, 1.35));
-  glass.add(topping);
+  scene.add(new AmbientLight(0xfff9f1, 1.35));
   const key = new DirectionalLight(0xfff8ed, 2.35);
   key.position.set(-3, 5, 5);
   const back = new DirectionalLight(0xfff7c8, 3.6);
@@ -95,8 +94,53 @@ export function mountCup(canvas: HTMLCanvasElement, slug: string, color: string,
       renderer.render(scene, camera);
     });
   }
-  const loader = new TextureLoader();
   const textures = new Set<Texture>();
+  const observer = new ResizeObserver(() => {
+    const { clientWidth, clientHeight } = canvas;
+    if (!clientWidth || !clientHeight) return;
+    renderer.setSize(clientWidth, clientHeight, false);
+    camera.aspect = clientWidth / clientHeight;
+    const distance = 9.1 / Math.min(1, camera.aspect * 1.48);
+    camera.position.set(0, 2 + distance * .21, distance);
+    camera.lookAt(0, 2, 0);
+    camera.updateProjectionMatrix();
+    layout(camera.aspect);
+    render();
+  });
+  observer.observe(canvas);
+  return {
+    scene, render, textures,
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      const geometries = new Set<BufferGeometry>();
+      const materials = new Set<Material>();
+      scene.traverse(child => {
+        if (child instanceof InstancedMesh) child.dispose();
+        if (child instanceof Mesh) {
+          geometries.add(child.geometry);
+          materials.add(child.material);
+        }
+      });
+      geometries.forEach(geometry => geometry.dispose());
+      materials.forEach(material => material.dispose());
+      textures.forEach(map => map.dispose());
+      renderer.dispose();
+    },
+  };
+}
+
+function buildGlass(studio: ReturnType<typeof createStudio>, slug: string, color: string, onError: () => void) {
+  const { scene, textures, render } = studio;
+  const model = new Group();
+  const glass = new Group();
+  const topping = new Group();
+  scene.add(model);
+  model.add(glass);
+  glass.add(topping);
+  const loader = new TextureLoader();
+
   function texture(source: string | Texture) {
     const map = typeof source === 'string' ? loader.load('/images/glass/' + source + '.webp', render, undefined, onError) : source;
     map.colorSpace = SRGBColorSpace;
@@ -140,7 +184,7 @@ export function mountCup(canvas: HTMLCanvasElement, slug: string, color: string,
         float d = length(coords);
         gl_FragColor = vec4(.003,.012,.008, .68*(1.-smoothstep(.13,.23,d)) + .3*(1.-smoothstep(.1,.5,d)));
       }`,
-  }), scene);
+  }), model);
   shadow.position.y = -.02;
   shadow.rotation.x = -Math.PI / 2;
   shadow.renderOrder = -1;
@@ -267,39 +311,57 @@ export function mountCup(canvas: HTMLCanvasElement, slug: string, color: string,
     render();
   }
 
-  const observer = new ResizeObserver(() => {
-    const { clientWidth, clientHeight } = canvas;
-    if (!clientWidth || !clientHeight) return;
-    renderer.setSize(clientWidth, clientHeight, false);
-    camera.aspect = clientWidth / clientHeight;
-    const distance = 9.1 / Math.min(1, camera.aspect * 1.48);
-    camera.position.set(0, 2 + distance * .21, distance);
-    camera.lookAt(0, 2, 0);
-    camera.updateProjectionMatrix();
-    render();
-  });
-  observer.observe(canvas);
   pour(1);
+  return { model, glass, pour };
+}
+
+export function mountCup(canvas: HTMLCanvasElement, slug: string, color: string, onError: () => void) {
+  const studio = createStudio(canvas, () => {});
+  const { glass, pour } = buildGlass(studio, slug, color, onError);
   return {
-    rotate(delta: number) { glass.rotation.y += delta; render(); },
+    rotate(delta: number) { glass.rotation.y += delta; studio.render(); },
     pour,
-    dispose() {
-      disposed = true;
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      const geometries = new Set<BufferGeometry>();
-      const materials = new Set<Material>();
-      scene.traverse(child => {
-        if (child instanceof Mesh) {
-          geometries.add(child.geometry);
-          materials.add(child.material);
-        }
-      });
-      geometries.forEach(geometry => geometry.dispose());
-      materials.forEach(material => material.dispose());
-      textures.forEach(map => map.dispose());
-      beads.dispose();
-      renderer.dispose();
+    dispose: studio.dispose,
+  };
+}
+
+export function mountCarousel(canvas: HTMLCanvasElement, drinks: [string, string][], onError: () => void) {
+  let aspect = 1;
+  let position = 0;
+  let entrance = 1;
+  const studio = createStudio(canvas, ratio => {
+    aspect = ratio;
+    arrange();
+  });
+  // Two flavors need a copy on each side to wrap continuously.
+  const ring = drinks.length === 2 ? [...drinks, ...drinks] : drinks;
+  const glasses = ring.map(([slug, color]) => buildGlass(studio, slug, color, onError).model);
+
+  function arrange() {
+    const count = glasses.length;
+    glasses.forEach((model, index) => {
+      // Signed distance to the center, wrapped around the back of the carousel.
+      const offset = index - position - count * Math.round((index - position) / count);
+      const distance = Math.abs(offset);
+      model.visible = distance < 1.5;
+      if (!model.visible) return;
+      const depth = MathUtils.smoothstep(distance, 0, 1) * 4.2 + (1 - entrance) * 2.6;
+      const scale = 1 - MathUtils.smoothstep(distance, 1, 1.5);
+      // Compensate for perspective so glass centers line up with the three link targets.
+      const x = offset * aspect * (9.1 + depth) * .185;
+      model.position.set(x, 0, -depth);
+      model.scale.setScalar(Math.max(.001, scale));
+      model.rotation.y = (entrance - 1) * 1.45 - offset * .74;
+    });
+    studio.render();
+  }
+
+  return {
+    place(value: number, reveal: number) {
+      position = value;
+      entrance = reveal;
+      arrange();
     },
+    dispose: studio.dispose,
   };
 }

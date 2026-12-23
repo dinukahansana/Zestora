@@ -1,5 +1,6 @@
 import './product.css';
-import { DrinkViewer } from '../components/DrinkViewer';
+import { DrinkCarousel } from '../components/DrinkCarousel';
+import { DrinkViewer, flavors } from '../components/DrinkViewer';
 import { ArrowLeft, CupSoda, Search, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +22,7 @@ export function CataloguePage() {
   const catalogue = useCatalogue();
   const categories = catalogue.data?.categories ?? [];
   const products = catalogue.data?.products ?? [];
+  const drinks = products.filter(item => item.available && flavors.has(item.slug));
   const availableCategory = (slug: string) => categories.some(item => item.slug === slug);
   const query = params.get('q') ?? '';
   const category = params.get('category') ?? '';
@@ -47,16 +49,16 @@ export function CataloguePage() {
 
   return (
     <>
-      <PageHeading title={t('menu.title')}><p>{t('menu.description')}</p>
-        {orderingEnabled && <div className="mt-4 flex flex-wrap gap-2">
-          <Link className="button button-outline" to="/assistant">{t('ai.assistant')}</Link>
-          <Link className="button button-outline" to="/recommendations">{t('ai.recommendations')}</Link>
-        </div>}
-      </PageHeading>
+      {drinks.length ? <DrinkCarousel products={drinks} /> :
+        <PageHeading title={t('menu.title')}><p>{t('menu.description')}</p></PageHeading>}
       <div className="container-wide py-8 sm:py-12">
         {!catalogue.data && <CatalogueMessage query={catalogue} />}
         {catalogue.data && <>
           {catalogue.data.demo && <DemoLabel withDescription />}
+          {orderingEnabled && <div className="mb-4 flex flex-wrap gap-2">
+            <Link className="button button-outline" to="/assistant">{t('ai.assistant')}</Link>
+            <Link className="button button-outline" to="/recommendations">{t('ai.recommendations')}</Link>
+          </div>}
           <div className="category-tabs" role="group" aria-label={t('menu.category')}>
             <button aria-pressed={!availableCategory(category)} onClick={() => updateFilter('category', '')}>{t('menu.all')}</button>
             {categories.map(item => <button key={item.slug} aria-pressed={category === item.slug}

@@ -93,6 +93,8 @@
     "more": "More from the menu"
   },
   "menu": {
+    "carousel": "Swipe through drinks",
+    "orderDrink": "Order {{name}}",
     "title": "The menu",
     "description": "Find a favourite by flavour, category, or price.",
     "search": "Search the menu",
