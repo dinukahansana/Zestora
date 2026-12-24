@@ -281,3 +281,37 @@ test('carousel wraps, skips sold-out products and supports keyboard and side lin
   await carousel.getByRole('link', { name: 'Order Berry Bliss' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Berry Bliss');
 });
+
+test('full-screen drinks follow the pour and support top view, rotation and click to order', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1100, height: 680 });
+  await page.goto('/');
+  const section = page.locator('.drink-story + .drink-carousel[data-full="true"]');
+  await expect(section).toHaveCount(1);
+  await section.evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+  const track = section.locator('.glass-track');
+  await expect(track).toHaveAttribute('data-ready', 'true', { timeout: 12000 });
+  const glass = section.locator('.glass-target');
+  await expect(glass).toHaveCount(1);
+  await section.getByRole('button', { name: 'Previous glass' }).click();
+  await expect(glass).toHaveAttribute('href', '/menu/cocoa-cloud');
+  await section.getByRole('button', { name: 'Top view' }).click();
+  await expect(section).toHaveAttribute('data-top', 'true');
+  await expect(track).toHaveCSS('touch-action', 'none');
+  const box = (await track.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x - 120, y + 150);
+  await page.mouse.down();
+  await page.mouse.move(x + 110, y - 140, { steps: 5 });
+  await page.mouse.up();
+  await expect(section).toHaveAttribute('data-top', 'false');
+  await expect(glass).toHaveAttribute('href', '/menu/cocoa-cloud');
+  await page.keyboard.press('Escape');
+  await expect(track).toHaveCSS('touch-action', /pan-y/);
+  await section.getByRole('button', { name: 'Pause glass motion' }).click();
+  await expect(section.getByRole('button', { name: 'Resume glass motion' })).toBeVisible();
+  await glass.click();
+  await expect(page).toHaveURL(/\/menu\/cocoa-cloud$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cocoa Cloud');
+});

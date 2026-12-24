@@ -137,3 +137,113 @@
   .carousel-order { justify-content: center; margin-top: 1rem; }
   .carousel-order .order-link, .carousel-order span { font-size: .88rem; }
 }
+
+/* The homepage gives one drink the entire viewport after the pour. */
+.drink-carousel[data-full="true"] {
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  background: #011d13;
+}
+.drink-carousel[data-full="true"]::before {
+  background: linear-gradient(90deg, #011b12a8, transparent 70%), url('/images/glass/studio.webp') 65% center / cover;
+  transition: opacity .7s;
+}
+.drink-carousel[data-top="true"]::before { opacity: .12; }
+[data-full="true"] .carousel-layout {
+  width: 90%;
+  padding: 0;
+  max-width: 110rem;
+  grid-template-columns: 39% 61%;
+}
+[data-full="true"] .carousel-copy { z-index: 1; padding-left: 3%; padding-bottom: 6rem; }
+[data-full="true"] .carousel-name { font-size: clamp(4rem, min(9vw, 14svh), 11rem); }
+[data-full="true"] .carousel-name:lang(si) { font-size: min(5.5vw, 7rem); }
+[data-full="true"] .carousel-ingredients { font-size: clamp(1rem, 1.38vw, 1.6rem); }
+[data-full="true"] .carousel-order .order-link { font-size: clamp(1rem, 1.28vw, 1.45rem); }
+[data-full="true"] .carousel-stage { position: static; padding: 0; }
+[data-full="true"] .glass-track { height: 94svh; width: 100%; aspect-ratio: auto; }
+[data-full="true"] .glass-target { width: min(83%, 52svh); height: 85%; border-radius: 20%; }
+[data-inspect="true"] .glass-track { touch-action: none; }
+[data-inspect="true"] .glass-target { cursor: grab; }
+[data-inspect="true"] .glass-target:active { cursor: grabbing; }
+[data-full="true"] .carousel-controls { bottom: 7%; left: max(6%, calc(50% - 54rem)); right: auto; gap: 1rem; }
+[data-full="true"] .carousel-dots { order: 0; }
+.glass-hint { font-size: .87rem; font-weight: 700; order: 1; }
+.glass-tools {
+  position: absolute;
+  bottom: 4%;
+  left: 67.55%;
+  translate: -50% 0;
+  display: flex;
+  gap: .6rem;
+  width: max-content;
+  align-items: center;
+}
+.glass-tools button {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  font-size: .88rem;
+  font-weight: 800;
+  border-radius: 3rem;
+  padding: .55rem .94rem;
+  color: var(--color-cream);
+  background: #031915cc;
+  border: 1px solid #fff9dd99;
+  backdrop-filter: blur(12px);
+}
+.glass-tools button[aria-label] { padding: 0; }
+.glass-tools button:hover, .glass-tools button[aria-pressed="true"] { background: var(--accent); color: var(--color-ink); }
+.iced-splash {
+  position: absolute;
+  left: 67.55%;
+  top: 47%;
+  translate: -50% -50%;
+  width: min(62vw, 110svh);
+  opacity: .85;
+  pointer-events: none;
+  transition: opacity .55s;
+  mix-blend-mode: screen;
+}
+[data-top="true"] .iced-splash, [data-inspect="true"] .iced-splash { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .iced-splash { animation: splash-in .78s cubic-bezier(.14,.79,.23,1) both; }
+  @keyframes splash-in { from { scale: .65; filter: blur(6px); } to { scale: 1; filter: blur(0); } }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 800px) and (orientation: portrait) {
+  .drink-carousel[data-full="true"]::before {
+    background: linear-gradient(transparent 45%, #011d13 65%), url('/images/glass/studio.webp') 73% top / auto 61% no-repeat;
+  }
+  [data-full="true"] .carousel-layout { display: flex; flex-direction: column-reverse; width: 100%; }
+  [data-full="true"] .carousel-stage { width: 100%; position: static; }
+  [data-full="true"] .glass-track { height: 56svh; }
+  [data-full="true"] .glass-target { width: min(77%, 37svh); }
+  .glass-tools { position: relative; inset: auto; margin: -1svh auto 0; translate: none; }
+  .glass-tools button { font-size: .8rem; padding-inline: .78rem; }
+  [data-full="true"] .carousel-copy { text-align: center; padding: 2.3svh 1rem 5.25rem; width: 100%; }
+  [data-full="true"] .carousel-copy .eyebrow { display: none; }
+  [data-full="true"] .carousel-name { font-size: min(11vw, 5.5svh); margin-top: 0; }
+  [data-full="true"] .carousel-name:lang(si) { font-size: min(8vw, 4.7svh); }
+  [data-full="true"] .carousel-ingredients { font-size: .86rem; }
+  [data-full="true"] .carousel-order { justify-content: center; margin-top: 1.5svh; }
+  [data-full="true"] .carousel-order .order-link { font-size: .93rem; }
+  [data-full="true"] .carousel-controls { position: absolute; inset: auto 0 3.2svh; margin: auto; gap: .7rem; }
+  [data-full="true"] .glass-hint { order: 0; font-size: .78rem; }
+  [data-full="true"] .carousel-dots { display: none; }
+  .iced-splash { left: 50%; top: 30%; width: 120%; max-width: none; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  [data-full="true"] .carousel-layout { display: grid; grid-template-columns: 45% 55%; }
+  [data-full="true"] .carousel-copy { text-align: left; padding: 1rem 0 4rem; }
+  [data-full="true"] .carousel-name { font-size: 10svh; }
+  [data-full="true"] .carousel-order { margin-top: .5rem; justify-content: flex-start; }
+  [data-full="true"] .glass-track { height: 80svh; margin-bottom: 16svh; }
+  [data-full="true"] .carousel-controls { position: absolute; bottom: 3%; }
+  [data-full="true"] .carousel-dots { display: none; }
+  [data-full="true"] .carousel-stage { width: 100%; }
+  .glass-tools { bottom: 3%; left: 70%; }
+}

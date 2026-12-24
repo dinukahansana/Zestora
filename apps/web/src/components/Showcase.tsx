@@ -6,7 +6,8 @@ import { Link } from 'react-router';
 import type { Product } from '../content/catalogue';
 import type { StorefrontContent } from '../content/shopSettings';
 import { languageOf } from '../i18n';
-import { DrinkViewer } from './DrinkViewer';
+import { DrinkCarousel } from './DrinkCarousel';
+import { DrinkViewer, flavors } from './DrinkViewer';
 import { HeroArtwork } from './HeroArtwork';
 import { AnimatePresence, useInView, useReducedMotion } from 'framer-motion';
 import { DrinkStory } from './DrinkStory';
@@ -113,5 +114,6 @@ export function Showcase({ products, content }: Props) {
       </div>}
     </section>
     {!reduced && drinks[index] && <DrinkStory product={drinks[index]} />}
+    <DrinkCarousel fullscreen start={product?.slug} products={products.filter(item => item.available && flavors.has(item.slug))} />
   </>;
 }

@@ -3,6 +3,19 @@
     "view": "Quick view {{name}}",
     "details": "View details"
   },
+  "showroom": {
+    "title": "Signature drinks",
+    "order": "Choose size",
+    "done": "Done",
+    "front": "Front view",
+    "top": "Top view",
+    "pause": "Pause glass motion",
+    "play": "Resume glass motion",
+    "previous": "Previous glass",
+    "next": "Next glass",
+    "drag": "Drag to rotate & tilt",
+    "swipe": "Swipe to explore"
+  },
   "flavor": {
     "pause": "Pause hero animation",
     "play": "Play hero animation",
