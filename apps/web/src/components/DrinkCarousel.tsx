@@ -7,10 +7,40 @@ import { formatPrice, startingPrice, type Product } from '../content/catalogue';
 import { languageOf } from '../i18n';
 import { flavors } from './DrinkViewer';
 import type { mountCarousel } from './cupScene';
+import '@fontsource/anton/latin-400.css';
 import './drinkCarousel.css';
 
 const wrap = (index: number, length: number) => ((index % length) + length) % length;
 const slots = [-1, 0, 1];
+
+const garnishes: Record<string, [string, string]> = {
+  'golden-mango': ['whole', 'pieces'],
+  'berry-bliss': ['glass/berry-whole', 'glass/berry-pieces'],
+  'green-glow': ['glass/green-whole', 'glass/green-pieces'],
+  'cocoa-cloud': ['glass/chocolate', 'glass/banana'],
+  'passion-cooler': ['glass/passion-half', 'glass/orange-wedge'],
+};
+
+function DrinkBackdrop({ slug }: { slug: string }) {
+  const fruit = garnishes[slug];
+  const leaf = slug === 'golden-mango' || slug === 'green-glow';
+  return <div className="drink-backdrop" aria-hidden="true">
+    <img className="iced-splash" src="/images/glass/splash.webp" alt="" />
+    {fruit && fruit.map((asset, i) =>
+      <img key={asset} className={'floating-fruit fruit-' + i} src={'/images/' + asset + '.webp'} alt="" />)}
+    <img className="floating-fruit garnish-left" src={leaf ? '/images/glass/mint.webp' : '/images/ice.webp'} alt="" />
+    <img className="floating-fruit garnish-right" src="/images/ice.webp" alt="" />
+  </div>;
+}
+
+// The desktop title frames the glass. Keep arbitrary catalogue names intact.
+function DrinkTitle({ name }: { name: string }) {
+  const words = name.trim().split(/\s+/);
+  const split = words.length === 2 && words.every(word => word.length <= 7);
+  return <h2 className="carousel-name" data-split={split}>
+    {split ? <><span>{words[0]}</span>{' '}<span>{words[1]}</span></> : name}
+  </h2>;
+}
 
 interface Props { products: Product[]; fullscreen?: boolean; start?: string }
 
@@ -147,7 +177,7 @@ function GlassStage({ products, fullscreen = false, start }: Props) {
   }
 
   return <section ref={root} className="drink-carousel" data-full={fullscreen} data-inspect={inspect}
-    data-top={top} data-drink={active.slug} aria-label={t('menu.carousel')}
+    data-top={top} data-paused={paused || !visible || inspect} data-drink={active.slug} aria-label={t('menu.carousel')}
     onKeyDown={event => {
       if (inspect && event.key === 'Escape') { view(false, false); return; }
       if (inspect && event.key.startsWith('Arrow')) {
@@ -162,11 +192,12 @@ function GlassStage({ products, fullscreen = false, start }: Props) {
         move(event.key === 'ArrowRight' ? 1 : -1);
       }
     }}>
+    {fullscreen && near && <DrinkBackdrop key={active.slug} slug={active.slug} />}
     <div className="container-wide carousel-layout">
       <div className="carousel-copy">
         {fullscreen ? <p className="eyebrow">{t('showroom.title')}</p> : <h1 className="eyebrow">{t('menu.title')}</h1>}
         <div key={active.slug} className="carousel-details" aria-live="polite" aria-atomic="true">
-          {fullscreen ? <h2 className="carousel-name">{name}</h2> : <p className="carousel-name">{name}</p>}
+          {fullscreen ? <DrinkTitle name={name} /> : <p className="carousel-name">{name}</p>}
           <p className="carousel-ingredients">{active.ingredients.map(item => item[language]).join(' · ')}</p>
           <div className="carousel-order">
             <Link className="order-link" to={'/menu/' + active.slug}>
@@ -177,7 +208,6 @@ function GlassStage({ products, fullscreen = false, start }: Props) {
         </div>
       </div>
       <div className="carousel-stage">
-        {fullscreen && near && <img key={active.slug} className="iced-splash" src="/images/glass/splash.webp" alt="" />}
         <div className="glass-track" data-ready={ready}
           onPointerDown={event => {
             if (!event.isPrimary || event.button !== 0 || (count < 2 && !inspect)) return;

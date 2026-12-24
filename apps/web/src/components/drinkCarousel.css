@@ -138,112 +138,241 @@
   .carousel-order .order-link, .carousel-order span { font-size: .88rem; }
 }
 
-/* The homepage gives one drink the entire viewport after the pour. */
+/* A bright, centered studio between the dark pour and the rest of the homepage. */
 .drink-carousel[data-full="true"] {
+  --backdrop: #ff9359;
+  --accent: #832509;
+  --paper: #fff4cb;
+  --gutter: clamp(1rem, 4vw, 6rem);
+  color: var(--accent);
+  background: var(--backdrop);
   min-height: 100svh;
   display: grid;
   align-items: center;
-  background: #011d13;
 }
+[data-full="true"][data-drink="berry-bliss"] { --backdrop: #fa7299; --accent: #870533; --paper: #ffedef; }
+[data-full="true"][data-drink="green-glow"] { --backdrop: #46d5b0; --accent: #004d45; --paper: #f2ffbf; }
+[data-full="true"][data-drink="cocoa-cloud"] { --backdrop: #af8ae6; --accent: #442048; --paper: #ffede4; }
+[data-full="true"][data-drink="passion-cooler"] { --backdrop: #ffba38; --accent: #753058; --paper: #fffbbd; }
 .drink-carousel[data-full="true"]::before {
-  background: linear-gradient(90deg, #011b12a8, transparent 70%), url('/images/glass/studio.webp') 65% center / cover;
-  transition: opacity .7s;
+  background:
+    radial-gradient(ellipse 60% 80% at 50% 52%, #fffee1d9 0%, transparent 86%),
+    linear-gradient(125deg, #fff6 3%, transparent 38% 75%, #fff5);
 }
-.drink-carousel[data-top="true"]::before { opacity: .12; }
+.drink-carousel[data-full="true"]::after {
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  mask-image: none;
+  mix-blend-mode: soft-light;
+  opacity: .52;
+}
 [data-full="true"] .carousel-layout {
-  width: 90%;
+  width: 100%;
+  max-width: none;
   padding: 0;
-  max-width: 110rem;
-  grid-template-columns: 39% 61%;
+  display: block;
+  text-align: center;
 }
-[data-full="true"] .carousel-copy { z-index: 1; padding-left: 3%; padding-bottom: 6rem; }
-[data-full="true"] .carousel-name { font-size: clamp(4rem, min(9vw, 14svh), 11rem); }
-[data-full="true"] .carousel-name:lang(si) { font-size: min(5.5vw, 7rem); }
-[data-full="true"] .carousel-ingredients { font-size: clamp(1rem, 1.38vw, 1.6rem); }
-[data-full="true"] .carousel-order .order-link { font-size: clamp(1rem, 1.28vw, 1.45rem); }
-[data-full="true"] .carousel-stage { position: static; padding: 0; }
-[data-full="true"] .glass-track { height: 94svh; width: 100%; aspect-ratio: auto; }
-[data-full="true"] .glass-target { width: min(83%, 52svh); height: 85%; border-radius: 20%; }
+[data-full="true"] .carousel-copy { padding: 0; width: 100%; }
+[data-full="true"] .eyebrow {
+  justify-content: center;
+  font-size: clamp(.8rem, 1vw, 1.25rem);
+  letter-spacing: .22em;
+}
+[data-full="true"] .eyebrow::before, [data-full="true"] .eyebrow::after {
+  content: '';
+  display: block;
+  width: 1.4em;
+  height: 1.4em;
+  background: currentColor;
+  clip-path: polygon(50% 0,59% 31%,85% 15%,69% 41%,100% 50%,69% 59%,85% 85%,59% 69%,50% 100%,41% 69%,15% 85%,31% 59%,0 50%,31% 41%,15% 15%,41% 31%);
+}
+[data-full="true"] .carousel-details { animation: none; }
+[data-full="true"] .carousel-name {
+  font: 400 min(5.8vw, 10svh)/1.05 Anton, var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: -.018em;
+  margin: 0;
+}
+[data-full="true"] .carousel-name:lang(si) { font: 900 min(5.4vw, 9svh)/1.3 var(--font-sans); letter-spacing: normal; }
+[data-full="true"] .carousel-ingredients {
+  font-weight: 800;
+  font-size: clamp(.96rem, 1.18vw, 1.5rem);
+  color: inherit;
+}
+[data-full="true"] .carousel-order { margin-top: 1.7svh; justify-content: center; gap: 1.1rem; }
+[data-full="true"] .carousel-order .order-link {
+  background: var(--accent);
+  color: var(--paper);
+  font-size: clamp(1rem, 1.17vw, 1.5rem);
+  transition: transform .25s, box-shadow .25s;
+}
+[data-full="true"] .order-link:hover { transform: translateY(-3px); box-shadow: 0 8px 22px #491c1526; }
+[data-full="true"] .carousel-order span { font-size: clamp(.9rem, 1.04vw, 1.25rem); font-weight: 800; }
+[data-full="true"] .carousel-stage { position: static; padding: 0; width: 100%; }
+[data-full="true"] .glass-track {
+  position: absolute;
+  width: 100%;
+  aspect-ratio: auto;
+  inset: 5% 0 15%;
+}
+[data-full="true"] .glass-track canvas { mask-image: linear-gradient(#000 92%, transparent); }
+[data-full="true"] .glass-target { width: min(75%, 42svh); height: 85%; border-radius: 20%; }
+[data-full="true"] .glass-target img { width: min(80%, 36svh); max-height: 100%; }
 [data-inspect="true"] .glass-track { touch-action: none; }
 [data-inspect="true"] .glass-target { cursor: grab; }
 [data-inspect="true"] .glass-target:active { cursor: grabbing; }
-[data-full="true"] .carousel-controls { bottom: 7%; left: max(6%, calc(50% - 54rem)); right: auto; gap: 1rem; }
-[data-full="true"] .carousel-dots { order: 0; }
-.glass-hint { font-size: .87rem; font-weight: 700; order: 1; }
-.glass-tools {
+[data-full="true"] .carousel-controls, .glass-tools {
   position: absolute;
-  bottom: 4%;
-  left: 67.55%;
-  translate: -50% 0;
   display: flex;
-  gap: .6rem;
-  width: max-content;
   align-items: center;
+  width: max-content;
+  gap: .65rem;
+  inset: auto auto 5svh var(--gutter);
+  margin: 0;
 }
-.glass-tools button {
-  min-height: 44px;
-  min-width: 44px;
+.glass-tools { right: var(--gutter); left: auto; }
+[data-full="true"] .carousel-controls button, .glass-tools button {
+  min-height: 46px;
+  min-width: 46px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .5rem;
-  font-size: .88rem;
+  gap: .48rem;
+  font-size: clamp(.86rem, 1vw, 1.12rem);
   font-weight: 800;
   border-radius: 3rem;
-  padding: .55rem .94rem;
-  color: var(--color-cream);
-  background: #031915cc;
-  border: 1px solid #fff9dd99;
-  backdrop-filter: blur(12px);
+  color: inherit;
+  background: #ffffff31;
+  border: 1px solid color-mix(in srgb, currentColor 62%, transparent);
+  transition: background-color .2s, transform .2s;
 }
-.glass-tools button[aria-label] { padding: 0; }
-.glass-tools button:hover, .glass-tools button[aria-pressed="true"] { background: var(--accent); color: var(--color-ink); }
+.glass-tools button:not([aria-label]) { padding: .55rem .94rem; }
+[data-full="true"] .carousel-controls button:hover,
+.glass-tools button:hover, .glass-tools button[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
+[data-full="true"] .carousel-dots { margin-inline: .35rem; }
+[data-full="true"] .carousel-dots i { background: var(--accent); opacity: .32; }
+[data-full="true"] .carousel-dots [data-active="true"] { opacity: 1; }
+.glass-hint { font-size: .85rem; font-weight: 800; order: 1; margin-left: .5rem; }
+
+.drink-backdrop { position: absolute; inset: 0; pointer-events: none; transition: opacity .4s; }
+[data-inspect="true"] .drink-backdrop { opacity: 0; }
+.iced-splash, .floating-fruit { position: absolute; translate: -50% -50%; max-width: none; }
 .iced-splash {
-  position: absolute;
-  left: 67.55%;
+  left: 50%;
   top: 47%;
-  translate: -50% -50%;
-  width: min(62vw, 110svh);
-  opacity: .85;
-  pointer-events: none;
-  transition: opacity .55s;
-  mix-blend-mode: screen;
+  width: min(64vw, 100svh);
+  filter: drop-shadow(0 8px 9px #813b0621);
 }
-[data-top="true"] .iced-splash, [data-inspect="true"] .iced-splash { opacity: 0; }
+.floating-fruit {
+  object-fit: contain;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 1.2rem 1rem #541b1026);
+}
+.floating-fruit[src="/images/ice.webp"] { clip-path: inset(0 15% 0 0); filter: none; }
+.fruit-0 { width: min(14vw, 24svh); left: 22%; top: 69%; rotate: -14deg; }
+.fruit-1 { width: min(12vw, 22svh); left: 77%; top: 19%; rotate: 16deg; }
+.garnish-left { width: min(6vw, 10svh); left: 15%; top: 18%; rotate: -43deg; }
+.garnish-right { width: min(8vw, 13svh); left: 83%; top: 69%; rotate: 15deg; }
 @media (prefers-reduced-motion: no-preference) {
+  .drink-carousel[data-full="true"] { transition: background-color .6s, color .4s; }
   .iced-splash { animation: splash-in .78s cubic-bezier(.14,.79,.23,1) both; }
-  @keyframes splash-in { from { scale: .65; filter: blur(6px); } to { scale: 1; filter: blur(0); } }
+  .floating-fruit { animation: fruit-flight .8s cubic-bezier(.2,.8,.22,1) both, fruit-hover 3s .8s infinite alternate ease-in-out; }
+  .fruit-1, .garnish-right { animation-duration: .7s, 3.9s; --turn: -12deg; }
+  [data-full="true"][data-paused="true"] .floating-fruit { animation-play-state: running, paused; }
+  [data-full="true"] .carousel-name span, [data-full="true"] .carousel-ingredients { animation: serve .5s both; }
+  [data-full="true"] .carousel-name span:last-child { animation-delay: .08s; }
+  @keyframes splash-in { from { scale: .65; opacity: 0; } }
+  @keyframes fruit-flight { from { scale: .45; opacity: 0; rotate: 48deg; } }
+  @keyframes fruit-hover { to { transform: translateY(-8%) rotate(var(--turn, 11deg)); } }
 }
-@media (max-aspect-ratio: 1/1), (max-width: 800px) and (orientation: portrait) {
-  .drink-carousel[data-full="true"]::before {
-    background: linear-gradient(transparent 45%, #011d13 65%), url('/images/glass/studio.webp') 73% top / auto 61% no-repeat;
+
+@media (min-aspect-ratio: 6/5) and (min-width: 1021px) {
+  [data-full="true"] .eyebrow { position: absolute; inset: 5% 0 auto; }
+  [data-full="true"] .carousel-name {
+    position: absolute;
+    top: 44%;
+    translate: 0 -50%;
+    width: 35%;
+    left: 2%;
   }
-  [data-full="true"] .carousel-layout { display: flex; flex-direction: column-reverse; width: 100%; }
-  [data-full="true"] .carousel-stage { width: 100%; position: static; }
-  [data-full="true"] .glass-track { height: 56svh; }
-  [data-full="true"] .glass-target { width: min(77%, 37svh); }
-  .glass-tools { position: relative; inset: auto; margin: -1svh auto 0; translate: none; }
-  .glass-tools button { font-size: .8rem; padding-inline: .78rem; }
-  [data-full="true"] .carousel-copy { text-align: center; padding: 2.3svh 1rem 5.25rem; width: 100%; }
-  [data-full="true"] .carousel-copy .eyebrow { display: none; }
-  [data-full="true"] .carousel-name { font-size: min(11vw, 5.5svh); margin-top: 0; }
-  [data-full="true"] .carousel-name:lang(si) { font-size: min(8vw, 4.7svh); }
-  [data-full="true"] .carousel-ingredients { font-size: .86rem; }
-  [data-full="true"] .carousel-order { justify-content: center; margin-top: 1.5svh; }
-  [data-full="true"] .carousel-order .order-link { font-size: .93rem; }
-  [data-full="true"] .carousel-controls { position: absolute; inset: auto 0 3.2svh; margin: auto; gap: .7rem; }
-  [data-full="true"] .glass-hint { order: 0; font-size: .78rem; }
-  [data-full="true"] .carousel-dots { display: none; }
-  .iced-splash { left: 50%; top: 30%; width: 120%; max-width: none; }
+  [data-full="true"] .carousel-name[data-split="true"] {
+    display: grid;
+    inset-inline: 0;
+    width: 100%;
+    grid-template-columns: 37% 37%;
+    justify-content: space-between;
+    align-items: center;
+  }
+  [data-full="true"] .carousel-name[data-split="true"]:lang(en) { font-size: min(11vw, 21svh); }
+  [data-full="true"] .carousel-name span { display: block; }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-full="true"] .carousel-name span { transition: transform .55s; }
+  }
+  [data-inspect="true"] .carousel-name span { transform: scale(.8); }
+  [data-inspect="true"] .carousel-name span:first-child { transform-origin: 20% center; }
+  [data-inspect="true"] .carousel-name span:last-child { transform-origin: 80% center; }
+  [data-full="true"] .carousel-details {
+    padding: max(81svh, 19rem) 0 4svh;
+    width: 38%;
+    margin: auto;
+  }
+}
+@media (max-width: 1080px) {
+  [data-full="true"] .glass-hint { display: none; }
+  .glass-tools { gap: .34rem; }
+  .glass-tools button:not([aria-label]) { padding-inline: .65rem; }
+}
+@media (aspect-ratio < 6/5), (max-width: 1020px) {
+  [data-full="true"] .carousel-layout { padding: 3svh 0 max(12svh, 5rem); }
+  [data-full="true"] .carousel-order { padding-inline: .7rem; }
+  [data-full="true"] .eyebrow { font-size: .69rem; margin-bottom: 1.6svh; }
+  [data-full="true"] .carousel-name { font-size: min(9.5vw, 8svh); }
+  [data-full="true"] .carousel-name[data-split="true"]:lang(en) { font-size: min(14vw, 9svh); }
+  [data-full="true"] .carousel-name:lang(si) { font-size: min(8vw, 6svh); }
+  [data-full="true"] .carousel-name span { display: inline-block; }
+  [data-full="true"] .glass-track { top: 17%; height: 54%; }
+  [data-full="true"] .glass-target { width: min(62%, 31svh); }
+  [data-full="true"] .carousel-ingredients { padding: 55svh .7rem 0; font-size: clamp(.82rem, 2vw, 1.15rem); }
+  [data-full="true"] .carousel-order { gap: .8rem; }
+  .glass-tools { inset: auto 0 3.5svh; margin: auto; gap: .5rem; }
+  [data-full="true"] .carousel-controls {
+    inset: 43% 3% auto;
+    translate: 0 -50%;
+    width: auto;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  [data-full="true"] .carousel-controls button:not(:hover) { background: #ffffff80; }
+  [data-full="true"] .carousel-controls button { pointer-events: auto; }
+  [data-full="true"] .carousel-dots, [data-full="true"] .glass-hint { display: none; }
+  .iced-splash { width: min(122%, 74svh); top: 45%; }
+  .fruit-0 { width: min(24vw, 16svh); left: 12%; top: 61%; }
+  .fruit-1 { width: min(20vw, 15svh); left: 90%; top: 26%; }
+  .garnish-left { width: min(12vw, 9svh); left: 12%; top: 28%; }
+  .garnish-right { width: min(13vw, 10svh); left: 88%; top: 60%; }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  [data-full="true"] .carousel-layout { display: grid; grid-template-columns: 45% 55%; }
-  [data-full="true"] .carousel-copy { text-align: left; padding: 1rem 0 4rem; }
-  [data-full="true"] .carousel-name { font-size: 10svh; }
-  [data-full="true"] .carousel-order { margin-top: .5rem; justify-content: flex-start; }
-  [data-full="true"] .glass-track { height: 80svh; margin-bottom: 16svh; }
-  [data-full="true"] .carousel-controls { position: absolute; bottom: 3%; }
-  [data-full="true"] .carousel-dots { display: none; }
-  [data-full="true"] .carousel-stage { width: 100%; }
-  .glass-tools { bottom: 3%; left: 70%; }
+  [data-full="true"] .carousel-layout { padding: 0; }
+  [data-full="true"] .eyebrow { display: none; }
+  [data-full="true"] .carousel-details { width: 36%; padding: 0 0 3.7rem; margin: 0 0 0 4%; }
+  [data-full="true"] .carousel-name, [data-full="true"] .carousel-name[data-split="true"],
+  [data-full="true"] .carousel-name[data-split="true"]:lang(en) {
+    position: static;
+    display: block;
+    width: 100%;
+    translate: none;
+    font-size: 12svh;
+  }
+  [data-full="true"] .carousel-name[data-split]:lang(si) { font-size: 8svh; }
+  [data-full="true"] .carousel-name span { display: block; transform: none; }
+  [data-full="true"] .carousel-ingredients { padding: .7rem 0 0; font-size: .8rem; }
+  [data-full="true"] .carousel-order { gap: .4rem; }
+  [data-full="true"] .carousel-order .order-link, [data-full="true"] .carousel-order span { font-size: .8rem; }
+  [data-full="true"] .carousel-controls, .glass-tools { inset: auto auto .7rem 22%; translate: -50% 0; width: max-content; }
+  .glass-tools { left: 70%; }
+  [data-full="true"] .glass-track { inset: 0 0 auto 40%; width: 60%; height: calc(100% - 3.8rem); }
+  .iced-splash { left: 70%; width: 60%; }
+  .fruit-0 { left: 50%; top: 60%; width: 11vw; }
+  .fruit-1 { left: 91%; top: 22%; width: 9vw; }
+  .garnish-left, .garnish-right { display: none; }
 }

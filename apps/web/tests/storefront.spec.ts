@@ -282,6 +282,21 @@ test('carousel wraps, skips sold-out products and supports keyboard and side lin
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Berry Bliss');
 });
 
+test('the Sinhala price and glass controls stay separate on small tablets', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 655 });
+  await page.addInitScript(() => localStorage.setItem('zestora.language', 'si'));
+  await page.goto('/');
+  const section = page.locator('.drink-carousel[data-full="true"]');
+  await section.scrollIntoViewIfNeeded();
+  const tools = section.locator('.glass-tools');
+  await expect(tools).toBeVisible({ timeout: 12000 });
+  await expect(section.locator('.carousel-name')).toHaveText('රන්වන් අඹ');
+  await page.evaluate(() => document.fonts.ready);
+  const price = (await section.locator('.carousel-order span').boundingBox())!;
+  const controls = (await tools.boundingBox())!;
+  expect(price.y + price.height <= controls.y || price.x + price.width <= controls.x).toBe(true);
+});
+
 test('full-screen drinks follow the pour and support top view, rotation and click to order', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1100, height: 680 });
